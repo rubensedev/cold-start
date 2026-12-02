@@ -92,14 +92,9 @@ export const QUESTIONS = [
     prompt: 'Command that builds (empty to skip)',
     default: '',
   },
-  {
-    id: 'projectTitle',
-    flag: 'project-title',
-    type: 'text',
-    prompt: 'GitHub Project title',
-    default: (answers) => answers.name,
-    when: (answers) => answers.layers?.project === true,
-  },
+  // The layers come before the questions that depend on them: asking for a
+  // Project title before asking whether the user wants a Project at all is a
+  // question with a wrong premise.
   ...LAYERS.map((layer) => ({
     id: `layer:${layer.id}`,
     flag: `layer-${layer.id}`,
@@ -108,6 +103,14 @@ export const QUESTIONS = [
     prompt: layer.prompt,
     default: true,
   })),
+  {
+    id: 'projectTitle',
+    flag: 'project-title',
+    type: 'text',
+    prompt: 'GitHub Project title',
+    default: (answers) => answers.name,
+    when: (answers) => answers.layers?.project === true,
+  },
 ];
 
 export function layerDefaults() {
@@ -137,6 +140,44 @@ export function resolveDefaults(answers = {}) {
       resolved[question.id] = fallback;
     }
   }
+  return resolved;
+}
+
+/**
+ * Walk the questionnaire in order, asking only what the caller did not already
+ * answer. The asker is injected so the flow is testable without a terminal:
+ * `ask(question, currentValue)` resolves to the answer for that question.
+ *
+ * A question can reveal another one (the Project title only exists when the
+ * Project layer is on), so the walk repeats until a pass asks nothing new.
+ */
+export async function askAnswers({ given = {}, defaults = {}, ask }) {
+  const resolved = resolveDefaults({ ...defaults, ...given });
+  const answered = new Set(Object.keys(given).filter((key) => given[key] !== undefined && key !== 'layers'));
+  for (const [layer, value] of Object.entries(given.layers ?? {})) {
+    if (value !== undefined) answered.add(`layer:${layer}`);
+  }
+
+  for (;;) {
+    let askedSomething = false;
+    for (const question of QUESTIONS) {
+      // Visibility is evaluated as the walk advances, not snapshotted at the
+      // start: turning a layer off must remove its questions from this run.
+      const visible = typeof question.when === 'function' ? question.when(resolved) : true;
+      if (!visible || answered.has(question.id)) continue;
+      const current = resolved[question.id];
+      const value = await ask(question, current);
+      answered.add(question.id);
+      if (value === undefined) continue;
+      resolved[question.id] = value;
+      if (question.layer) {
+        resolved.layers = { ...resolved.layers, [question.layer]: value };
+      }
+      askedSomething = true;
+    }
+    if (!askedSomething) break;
+  }
+
   return resolved;
 }
 

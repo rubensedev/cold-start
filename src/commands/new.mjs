@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, join, resolve } from 'node:path';
 import { buildPlan } from '../plan.mjs';
 import { BASELINE_DIR, MANIFEST_FILE, buildManifest, serializeManifest } from '../manifest.mjs';
-import { resolveDefaults, validateAnswers } from '../questions.mjs';
+import { askAnswers, resolveDefaults, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { exists, listEntries, writeText } from '../fs.mjs';
 
@@ -17,7 +17,7 @@ function nextSteps(answers, dir) {
   return steps;
 }
 
-export async function runNew({ args, flags, baseVersion, out = console }) {
+export async function runNew({ args, flags, baseVersion, out = console, ask = null }) {
   const target = resolve(args[0] ?? '.');
   const entries = await listEntries(target);
   const blocking = (entries ?? []).filter((entry) => entry !== '.git' && entry !== '.gitignore');
@@ -31,7 +31,9 @@ export async function runNew({ args, flags, baseVersion, out = console }) {
 
   const config = await readConfigFile(flags.config);
   const merged = mergeAnswers(config, answersFromFlags(flags));
-  const answers = resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
+  const answers = ask
+    ? await askAnswers({ given: merged, defaults: { name: merged.name ?? basename(target) }, ask })
+    : resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
 
   const problems = validateAnswers(answers);
   if (problems.length > 0) {

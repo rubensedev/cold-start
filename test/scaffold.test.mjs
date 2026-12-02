@@ -146,3 +146,20 @@ test('configure --force replaces a file and takes ownership of it', async () => 
     assert.match(await readText(dir, 'docs/index.md'), /Knowledge router/);
   });
 });
+
+test('a guided scaffold uses the answers typed in, not the defaults', async () => {
+  await withTempDir(async (dir) => {
+    const { createAsker } = await import('../src/prompt.mjs');
+    const typed = ['demo', 'A demo', 'none', 'es'];
+    const ask = createAsker(() => (typed.length > 0 ? typed.shift() : ''));
+
+    const target = join(dir, 'app');
+    const result = await runNew({ args: [target], flags: {}, baseVersion: '0.1.0', out: { log() {} }, ask });
+
+    assert.equal(result.answers.name, 'demo');
+    assert.equal(result.answers.description, 'A demo');
+    assert.equal(result.answers.license, 'none');
+    assert.equal(result.answers.language, 'es', 'the typed language must reach the generated project');
+    assert.match(await readText(target, 'docs/index.md'), /Enrutador de conocimiento/, 'the generated corpus is in Spanish');
+  });
+});
