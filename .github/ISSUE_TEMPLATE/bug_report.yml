@@ -1,0 +1,111 @@
+name: Bug Report
+description: Report a defect with enough evidence to triage it
+labels: ['type:bug', 'status:needs-triage']
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## How this works
+
+        1. **Submit** this bug report. It gets `type:bug` and `status:needs-triage` automatically.
+        2. A **maintainer triages** it and adds `status:approved`, or closes it as invalid, duplicate or blocked.
+        3. **Only then** does a fix start. A pull request whose linked issue is not approved is rejected.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checklist
+      options:
+        - label: I searched open and closed issues and this is not a duplicate
+          required: true
+        - label: I reviewed this report and removed credentials, tokens, private paths, hostnames and other sensitive data
+          required: true
+        - label: I understand that pull requests are rejected when the linked issue does not have `status:approved`
+          required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: A clear and concise description of what is wrong.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest sequence that shows the defect.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead?
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        ## Environment
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The version, tag or short commit where you observed the defect.
+      placeholder: 'v1.2.3, or main @ a1b2c3d'
+    validations:
+      required: true
+
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime
+      description: Operating system, browser, runtime or client where it happened.
+      placeholder: 'e.g. macOS 15, Chrome 140'
+    validations:
+      required: true
+
+  - type: input
+    id: area
+    attributes:
+      label: Area or component
+      description: Which part of the project is affected? Free text on purpose.
+      placeholder: 'e.g. authentication, billing, import pipeline'
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      description: Console, network or terminal output. Formatted as code.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, related issues or anything else that helps. No secrets.
+    validations:
+      required: false

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the tests before pushing. Skipped when the project has no test command.
+echo "pre-push: tests"
+npm test
+exit $?
