@@ -1,6 +1,6 @@
 {
   "name": "deving-base",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A guided, versioned base for new projects: documentation system, GitHub layer, CI, git hooks, releases and agent conventions, generated from a questionnaire.",
   "type": "module",
   "bin": {
