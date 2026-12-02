@@ -1,0 +1,160 @@
+/**
+ * The questionnaire. Every question must change at least one generated file,
+ * and that mapping is asserted in test/questions.test.mjs: a question whose
+ * answer changes nothing is a question that should not be asked.
+ */
+
+const NAME = /^[a-z0-9][a-z0-9._-]*$/;
+
+export const LAYERS = [
+  { id: 'docs', prompt: 'Documentation system: knowledge router, ADRs and a checker that runs in CI' },
+  { id: 'agents', prompt: 'Agent layer: entry document, skills convention and work-tracking convention' },
+  { id: 'github', prompt: 'GitHub layer: issue forms and pull request template' },
+  { id: 'labels', prompt: 'Label taxonomy: type, status, priority and impact' },
+  { id: 'project', prompt: 'GitHub Project: priority and impact fields, set up by script' },
+  { id: 'ci', prompt: 'Continuous integration: checks workflow' },
+  { id: 'hooks', prompt: 'Git hooks: commit message validation, pre-push checks, post-merge notice' },
+  { id: 'release', prompt: 'Releases: semantic versioning, changelog, tags and GitHub Releases' },
+];
+
+export const QUESTIONS = [
+  {
+    id: 'name',
+    flag: 'name',
+    type: 'text',
+    prompt: 'Project name (package name, lowercase, no spaces)',
+    validate: (value) => (NAME.test(value) ? null : 'use lowercase letters, digits, dots, dashes or underscores'),
+  },
+  {
+    id: 'description',
+    flag: 'description',
+    type: 'text',
+    prompt: 'One-line description',
+    default: '',
+  },
+  {
+    id: 'license',
+    flag: 'license',
+    type: 'select',
+    prompt: 'Licence',
+    choices: ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'none'],
+    default: 'MIT',
+  },
+  {
+    id: 'language',
+    flag: 'language',
+    type: 'select',
+    prompt: 'Language of the documentation corpus',
+    choices: ['en', 'es'],
+    default: 'en',
+  },
+  {
+    id: 'defaultBranch',
+    flag: 'default-branch',
+    type: 'text',
+    prompt: 'Default branch',
+    default: 'main',
+    validate: (value) => (value.trim() ? null : 'a default branch is required'),
+  },
+  {
+    id: 'integrationBranch',
+    flag: 'integration-branch',
+    type: 'text',
+    prompt: 'Integration branch (empty to use the default branch)',
+    default: 'develop',
+  },
+  {
+    id: 'packageManager',
+    flag: 'package-manager',
+    type: 'select',
+    prompt: 'Package manager',
+    choices: ['npm', 'pnpm', 'yarn', 'none'],
+    default: 'npm',
+  },
+  {
+    id: 'testCommand',
+    flag: 'test-command',
+    type: 'text',
+    prompt: 'Command that runs the tests (empty to skip)',
+    default: 'npm test',
+  },
+  {
+    id: 'lintCommand',
+    flag: 'lint-command',
+    type: 'text',
+    prompt: 'Command that lints (empty to skip)',
+    default: '',
+  },
+  {
+    id: 'buildCommand',
+    flag: 'build-command',
+    type: 'text',
+    prompt: 'Command that builds (empty to skip)',
+    default: '',
+  },
+  {
+    id: 'projectTitle',
+    flag: 'project-title',
+    type: 'text',
+    prompt: 'GitHub Project title',
+    default: (answers) => answers.name,
+    when: (answers) => answers.layers?.project === true,
+  },
+  ...LAYERS.map((layer) => ({
+    id: `layer:${layer.id}`,
+    flag: `layer-${layer.id}`,
+    layer: layer.id,
+    type: 'confirm',
+    prompt: layer.prompt,
+    default: true,
+  })),
+];
+
+export function layerDefaults() {
+  return Object.fromEntries(LAYERS.map((layer) => [layer.id, true]));
+}
+
+export function visibleQuestions(answers) {
+  return QUESTIONS.filter((question) => (typeof question.when === 'function' ? question.when(answers) : true));
+}
+
+/**
+ * Fill defaults for everything not supplied, so `--yes` and a config file
+ * both produce a complete answer set.
+ */
+export function resolveDefaults(answers = {}) {
+  const resolved = { ...answers };
+  if (!resolved.layers) {
+    resolved.layers = layerDefaults();
+  } else {
+    resolved.layers = { ...layerDefaults(), ...resolved.layers };
+  }
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const question of visibleQuestions(resolved)) {
+      if (resolved[question.id] !== undefined) continue;
+      const fallback = typeof question.default === 'function' ? question.default(resolved) : question.default;
+      if (fallback === undefined) continue;
+      resolved[question.id] = fallback;
+    }
+  }
+  return resolved;
+}
+
+export function validateAnswers(answers) {
+  const problems = [];
+  for (const question of visibleQuestions(answers)) {
+    const value = answers[question.id];
+    if (value === undefined || value === null || value === '') {
+      if (question.id === 'name') problems.push('a project name is required');
+      continue;
+    }
+    if (typeof question.validate === 'function') {
+      const problem = question.validate(value);
+      if (problem) problems.push(`${question.id}: ${problem}`);
+    }
+    if (question.type === 'select' && !question.choices.includes(value)) {
+      problems.push(`${question.id}: "${value}" is not one of ${question.choices.join(', ')}`);
+    }
+  }
+  return problems;
+}
