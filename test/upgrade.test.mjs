@@ -218,3 +218,16 @@ test('a removed file stops being reported once the project deletes it', async ()
     assert.deepEqual(settled.pending, []);
   });
 });
+
+test('a newer base version with unchanged files is recorded, not silently ignored', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const older = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: '0.9.9', out: silent });
+    assert.equal(older.pending.length, 0);
+
+    const manifest = JSON.parse(await readFile(join(target, 'deving-base.json'), 'utf8'));
+    assert.equal(manifest.baseVersion, '0.9.9', 'the manifest says which version produced the baseline');
+    const clean = await runUpgrade({ args: [target], flags: {}, baseVersion: '0.9.9', out: silent });
+    assert.deepEqual(clean.pending, []);
+  });
+});
