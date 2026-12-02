@@ -1,0 +1,72 @@
+name: Feature Request
+description: Propose an enhancement with a clear problem and outcome
+labels: ['type:feature', 'status:needs-triage']
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## How this works
+
+        1. **Submit** this feature request. It gets `type:feature` and `status:needs-triage` automatically.
+        2. A **maintainer triages** it and adds `status:approved`, or closes it as duplicate, out of scope or blocked.
+        3. **Only then** does work start. A pull request whose linked issue is not approved is rejected.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checklist
+      options:
+        - label: I searched open and closed issues and did not find a request for this feature
+          required: true
+        - label: I reviewed this request and removed credentials, tokens, private paths, hostnames and other sensitive data
+          required: true
+        - label: I understand that pull requests are rejected when the linked issue does not have `status:approved`
+          required: true
+
+  - type: input
+    id: area
+    attributes:
+      label: Area or component
+      description: Which part of the project would this affect? Free text on purpose, so no fixed list has to be maintained.
+      placeholder: 'e.g. authentication, billing, import pipeline'
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What user or maintainer problem does this address?
+      placeholder: |
+        It is currently not possible to...
+        Every time I need to X, I have to do Y by hand...
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed outcome
+      description: Describe the desired outcome as specifically as possible.
+      placeholder: |
+        Users can...
+        Acceptance looks like...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other solutions you weighed, and why you discarded them.
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, examples or related issues. No secrets, tokens or private paths.
+    validations:
+      required: false
