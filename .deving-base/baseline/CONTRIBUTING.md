@@ -1,4 +1,4 @@
-# Contributing to project-base
+# Contributing to deving-base
 
 
 

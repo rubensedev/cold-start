@@ -1,4 +1,4 @@
-# Working in project-base
+# Working in deving-base
 
 This file is the entry point for anyone — human or agent — changing this repository. Read it once, then follow it.
 

@@ -1,4 +1,4 @@
-# project-base — feature name
+# deving-base — feature name
 
 Branch `<branch>` from `<base branch>`.
 

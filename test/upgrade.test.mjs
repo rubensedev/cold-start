@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runNew, runUpgrade } from '../src/index.mjs';
 import { withTempDir, readText } from './helpers.mjs';
 
 const VERSION = '0.1.0';
+const BIN = fileURLToPath(new URL('../bin/deving-base.mjs', import.meta.url));
 const silent = { log() {} };
 
 async function scaffold(dir) {
@@ -18,7 +20,7 @@ async function scaffold(dir) {
 function bin(target, extra = []) {
   return spawnSync(
     process.execPath,
-    ['C:/My Stuff/Dev/Projects/project-base/bin/project-base.mjs', 'upgrade', target, ...extra],
+    [BIN, 'upgrade', target, ...extra],
     { encoding: 'utf8' },
   );
 }
@@ -53,7 +55,7 @@ test('an untouched file is updated when the generated content moves', async () =
     const target = await scaffold(dir);
     // Simulate the older version's baseline: both the file and its baseline were "OLD".
     await writeFile(join(target, 'README.md'), 'OLD README\n');
-    await writeFile(join(target, '.project-base/baseline/README.md'), 'OLD README\n');
+    await writeFile(join(target, '.deving-base/baseline/README.md'), 'OLD README\n');
 
     const dry = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
     assert.ok(dry.actions.some((action) => action.path === 'README.md' && action.kind === 'update'));
@@ -69,7 +71,7 @@ test('a file changed on both sides is a conflict and is left untouched', async (
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
-    await writeFile(join(target, '.project-base/baseline/AGENTS.md'), 'OLD BASELINE\n');
+    await writeFile(join(target, '.deving-base/baseline/AGENTS.md'), 'OLD BASELINE\n');
 
     const result = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
     assert.equal(result.conflicts.length, 1);
@@ -101,7 +103,7 @@ test('a managed file that disappears is reported as missing', async () => {
 test('a file the layers no longer generate is reported as removed, never deleted', async () => {
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
-    const manifestPath = join(target, 'project-base.json');
+    const manifestPath = join(target, 'deving-base.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     manifest.managed['obsolete.md'] = 'a'.repeat(64);
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
@@ -118,7 +120,7 @@ test('the CLI exits 2 when a conflict is pending, and 0 when the tree is clean',
     assert.equal(clean.status, 0, clean.stderr);
 
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
-    await writeFile(join(target, '.project-base/baseline/AGENTS.md'), 'OLD BASELINE\n');
+    await writeFile(join(target, '.deving-base/baseline/AGENTS.md'), 'OLD BASELINE\n');
     const conflicted = bin(target, ['--check']);
     assert.equal(conflicted.status, 2, conflicted.stdout);
 

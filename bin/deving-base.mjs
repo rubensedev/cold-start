@@ -10,16 +10,16 @@ import { PlanError } from '../src/plan.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-const HELP = `project-base ${pkg.version}
+const HELP = `deving-base ${pkg.version}
 
 Generate a project base from a questionnaire, then keep it updatable.
 
 Usage
-  project-base new [dir] [options]        scaffold a new project
-  project-base configure [dir] [options]  adopt an existing project
-  project-base upgrade [dir] [options]    bring a generated project up to date
-  project-base help | --help | -h
-  project-base version | -v
+  deving-base new [dir] [options]        scaffold a new project
+  deving-base configure [dir] [options]  adopt an existing project
+  deving-base upgrade [dir] [options]    bring a generated project up to date
+  deving-base help | --help | -h
+  deving-base version | -v
 
 Answers
   --name <value>                --description <value>
