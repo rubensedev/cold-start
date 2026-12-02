@@ -13,8 +13,9 @@ export async function exists(path) {
 export async function readIfExists(path) {
   try {
     return await readFile(path, 'utf8');
-  } catch {
-    return null;
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new Error(`cannot read ${path}: ${error.code ?? error.message}`);
   }
 }
 
@@ -26,7 +27,9 @@ export async function writeText(path, content) {
 export async function listEntries(dir) {
   try {
     return await readdir(dir);
-  } catch {
-    return null;
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOTDIR') throw new Error(`${dir} is a file, not a directory`);
+    throw new Error(`cannot list ${dir}: ${error.code ?? error.message}`);
   }
 }
