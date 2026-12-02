@@ -7,7 +7,7 @@ Branch `feat/base-cli` from `main`. Feature issue: this repository's #1.
 - **S1** — El paquete debe contener "todo lo necesario para no empezar desde cero un proyecto".
 - **S2** — "Que sea profesional e independiente de cualquier framework, sino que sea válido para cualquier proyecto que requiera una buena base profesional y con git y lo que eso conlleva."
 - **S3** — Toma como referencia "los tags, el project de github, etc.": versionado SemVer con tags, releases y GitHub Project con campos de prioridad.
-- **S4** — Nombre del paquete: "tal cuál el repositorio". El nombre `project-base` está ocupado en npm por un tercero (`1.0.2`), por lo que se publica como `@rubensedev/project-base`; el nombre y el repo no cambian.
+- **S4** — Nombre del paquete: "tal cuál el repositorio". `project-base` está ocupado en npm por un tercero (`1.0.2`), y el scope `@rubensedev/project-base` se descarta por decisión del owner (L8): el paquete publicado es `deving-base`, libre en el registro. El repositorio, el manifiesto `project-base.json` y el binario `project-base` conservan el nombre corto.
 - **S5** — `configure` para adoptar proyectos ya empezados (acordado explícitamente).
 - **S6** — "No dejes nada pendiente": entrega completa, verificada, sin trabajo diferido salvo la publicación en npm, que es irreversible y requiere decisión explícita.
 - **S7** — El modelo de actualización es el núcleo: manifiesto con versión y hash por archivo gestionado, comparación a tres bandas, ediciones locales preservadas, conflictos reportados y nunca sobrescritos en silencio, dry run antes de escribir (issue #1).
@@ -43,3 +43,4 @@ Branch `feat/base-cli` from `main`. Feature issue: this repository's #1.
 - **L5** — Delegación intentada y descartada: los subagentes no pueden escribir fuera del árbol de la sesión (política de rutas), y saltarla por redirección de shell habría sido eludir un control de seguridad. Todo se hizo inline.
 - **L6** — `configure` sobre un proyecto con enrutador propio dejaba el corpus generado sin registrar y rompía el checker. Decisión: se omite el corpus completo (documentos, config y checker) en ese caso, en lugar de entregar una mitad incoherente; `--force` sigue permitiendo tomar el control.
 - **L7** — Licencias reducidas a `MIT` y `none`: el texto completo de Apache-2.0 y BSD-3 no se inventa, y una licencia a medias es peor que una declarada en el README.
+- **L8** (verbatim): «Por cierto, como nombre del npm, usa, sedeving-base». Corrección inmediata del mismo owner: «Perdón, deving-base». Decisión: el nombre publicado es `deving-base`; el scope `@rubensedev` se descarta. Verificado contra el registro: `deving-base` responde 404, libre.

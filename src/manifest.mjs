@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
-export const MANIFEST_FILE = 'project-base.json';
-export const STATE_DIR = '.project-base';
-export const BASELINE_DIR = '.project-base/baseline';
+export const MANIFEST_FILE = 'deving-base.json';
+export const STATE_DIR = '.deving-base';
+export const BASELINE_DIR = '.deving-base/baseline';
 
 const HASH = /^[0-9a-f]{64}$/;
 

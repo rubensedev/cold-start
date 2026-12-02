@@ -19,9 +19,9 @@ test('a fresh scaffold is self-consistent: its own docs check passes', async () 
     await runNew({ args: [target], flags: { yes: true, name: 'demo-project' }, baseVersion: VERSION, out: silent });
 
     const files = await listFiles(target);
-    assert.ok(files.includes('project-base.json'));
+    assert.ok(files.includes('deving-base.json'));
     assert.ok(files.includes('docs/index.md'));
-    assert.ok(files.filter((path) => path.startsWith('.project-base/baseline/')).length > 10);
+    assert.ok(files.filter((path) => path.startsWith('.deving-base/baseline/')).length > 10);
 
     const check = node(['tools/check-docs.mjs'], target);
     assert.equal(check.status, 0, `docs check failed:\n${check.stdout}\n${check.stderr}`);

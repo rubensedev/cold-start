@@ -1,4 +1,4 @@
-# project-base
+# deving-base
 
 Every new project starts by rebuilding the same invisible infrastructure. This package ends that.
 
@@ -9,10 +9,10 @@ Framework-agnostic: nothing here assumes a language, a test runner or a framewor
 ## Install
 
 ```bash
-npx @rubensedev/project-base new my-project
+npx deving-base new my-project
 ```
 
-> The unscoped name `project-base` is taken on npm by an unrelated package, so the published name is scoped. The repository keeps the short name.
+> `deving-base` is taken on npm by an unrelated package, so the published name is `deving-base`. The repository, the manifest (`deving-base.json`) and the CLI keep the short name.
 
 Requires Node 20 or newer. `gh` is optional and only needed by the two GitHub setup scripts. Git is optional for scaffolding.
 
@@ -23,10 +23,10 @@ Requires Node 20 or newer. `gh` is optional and only needed by the two GitHub se
 Scaffold a new project. Asks the questionnaire when run in a terminal; every answer also has a flag, and `--config <file>` takes a JSON file so a scaffold is reproducible.
 
 ```bash
-project-base new my-project --yes                       # every default
-project-base new my-project --config base.json          # reproducible
-project-base new my-project --no-layer-project --license Apache-2.0
-project-base new my-project --print                     # list files, write nothing
+deving-base new my-project --yes                       # every default
+deving-base new my-project --config base.json          # reproducible
+deving-base new my-project --no-layer-project --license Apache-2.0
+deving-base new my-project --print                     # list files, write nothing
 ```
 
 It refuses to write into a directory that already has files unless you pass `--force`. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
@@ -36,7 +36,7 @@ It refuses to write into a directory that already has files unless you pass `--f
 Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on.
 
 ```bash
-project-base configure . --yes
+deving-base configure . --yes
 ```
 
 ### `upgrade [dir]`
@@ -51,12 +51,12 @@ Bring a generated project to the installed base version. Three-way comparison pe
 Dry run is the default. Nothing is written without `--apply`.
 
 ```bash
-project-base upgrade            # dry run, exit 2 when conflicts exist
-project-base upgrade --apply    # write the safe changes
-project-base upgrade --check    # CI gate: exit 2 when anything is pending
+deving-base upgrade            # dry run, exit 2 when conflicts exist
+deving-base upgrade --apply    # write the safe changes
+deving-base upgrade --check    # CI gate: exit 2 when anything is pending
 ```
 
-How the comparison works: the generated project carries `project-base.json` — the base version, the answers, and a sha256 per managed file — plus `.project-base/baseline/`, the exact content that was generated. Commit both. That is what makes "did the project diverge?" answerable without guessing.
+How the comparison works: the generated project carries `deving-base.json` — the base version, the answers, and a sha256 per managed file — plus `.deving-base/baseline/`, the exact content that was generated. Commit both. That is what makes "did the project diverge?" answerable without guessing.
 
 ## What it generates
 
@@ -81,7 +81,7 @@ Each layer is optional. Disabling one removes its files entirely — there is no
 
 ## Name, versioning and publication
 
-The published package is `@rubensedev/project-base`. Releases follow Semantic Versioning: `0.x` until an external project depends on the base, `1.0.0` at the first release worth pinning. The changelog is generated, never hand-written, and annotated tags carry `vX.Y.Z`.
+The published package is `deving-base`. Releases follow Semantic Versioning: `0.x` until an external project depends on the base, `1.0.0` at the first release worth pinning. The changelog is generated, never hand-written, and annotated tags carry `vX.Y.Z`.
 
 ## Development
 

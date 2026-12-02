@@ -1,10 +1,10 @@
 {
-  "name": "@rubensedev/project-base",
+  "name": "deving-base",
   "version": "0.1.0",
   "description": "A guided, versioned base for new projects: documentation system, GitHub layer, CI, git hooks, releases and agent conventions, generated from a questionnaire.",
   "type": "module",
   "bin": {
-    "project-base": "bin/project-base.mjs"
+    "deving-base": "bin/deving-base.mjs"
   },
   "exports": {
     ".": "./src/index.mjs"
@@ -43,8 +43,5 @@
   "bugs": {
     "url": "https://github.com/rubensedev/project-base/issues"
   },
-  "homepage": "https://github.com/rubensedev/project-base#readme",
-  "publishConfig": {
-    "access": "public"
-  }
+  "homepage": "https://github.com/rubensedev/project-base#readme"
 }

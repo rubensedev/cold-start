@@ -14,7 +14,7 @@ const FIELDS = [
   { name: 'Impact', options: ['user-facing', 'internal'] },
 ];
 
-const DEFAULT_TITLE = 'project-base';
+const DEFAULT_TITLE = 'deving-base';
 
 function parseArgs(argv) {
   const options = { title: DEFAULT_TITLE, owner: null };
