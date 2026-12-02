@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, ArgError } from '../src/args.mjs';
+import { parseArgs, ArgError, assertFlagsFor } from '../src/args.mjs';
 
 test('takes the command from the first positional', () => {
   const parsed = parseArgs(['new', 'my-app']);
@@ -54,4 +54,18 @@ test('rejects an unknown short option', () => {
 test('a bare -- passes the rest through as positionals', () => {
   const parsed = parseArgs(['new', '--', '--weird-dir']);
   assert.deepEqual(parsed.args, ['--weird-dir']);
+});
+
+test('an unknown option is rejected instead of swallowing the directory', () => {
+  assert.throws(() => parseArgs(['upgrade', '--aaply', '.']), /unknown option --aaply/);
+});
+
+test('an option that takes a value refuses to become a boolean', () => {
+  assert.throws(() => parseArgs(['new', '--config']), /--config needs a value/);
+});
+
+test('a flag is refused by the commands that do not use it', () => {
+  assert.throws(() => assertFlagsFor('configure', { check: true }), /--check belongs to upgrade/);
+  assert.throws(() => assertFlagsFor('new', { apply: true }), /--apply belongs to upgrade/);
+  assert.doesNotThrow(() => assertFlagsFor('upgrade', { check: true }));
 });

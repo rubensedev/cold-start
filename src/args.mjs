@@ -1,3 +1,5 @@
+import { QUESTIONS } from './questions.mjs';
+
 const SHORT = new Map([
   ['-h', 'help'],
   ['-v', 'version'],
@@ -15,6 +17,21 @@ const BOOLEANS = new Set([
   'json',
   'quiet',
 ]);
+
+// Options that carry a value in the following token. Everything else that
+// looks like a long option is a typo: guessing would move the target directory
+// into the flag and run against the wrong place.
+const VALUE_FLAGS = new Set(['config', ...QUESTIONS.filter((question) => !question.layer).map((question) => question.flag)]);
+
+const QUESTION_FLAGS = new Set(QUESTIONS.map((question) => question.flag));
+
+const COMMON_FLAGS = ['help', 'version', 'json', 'quiet'];
+
+const FLAGS_BY_COMMAND = {
+  new: new Set([...COMMON_FLAGS, 'yes', 'force', 'print', 'init-git', 'config']),
+  configure: new Set([...COMMON_FLAGS, 'yes', 'force', 'config']),
+  upgrade: new Set([...COMMON_FLAGS, 'apply', 'check']),
+};
 
 export class ArgError extends Error {
   constructor(message) {
@@ -51,12 +68,24 @@ export function parseArgs(argv) {
         name = name.slice(0, equals);
       }
 
-      if (name.startsWith('no-') && value === undefined) {
-        flags[name.slice(3)] = false;
+      const negated = name.startsWith('no-');
+      const base = negated ? name.slice(3) : name;
+      const isBoolean = BOOLEANS.has(base) || base.startsWith('layer-');
+      const takesValue = VALUE_FLAGS.has(base) || base === 'field';
+
+      if (!isBoolean && !takesValue) {
+        throw new ArgError(`unknown option ${negated ? `--no-${base}` : `--${base}`}`);
+      }
+      if (negated && !isBoolean) {
+        throw new ArgError(`--no-${base} is not an option`);
+      }
+
+      if (negated) {
+        flags[base] = value === undefined ? false : value === 'true';
         continue;
       }
 
-      if (name === 'field') {
+      if (base === 'field') {
         const pair = value ?? argv[++index];
         if (!pair || !pair.includes('=')) {
           throw new ArgError('--field needs key=value');
@@ -67,22 +96,21 @@ export function parseArgs(argv) {
       }
 
       if (value !== undefined) {
-        flags[name] = value;
+        flags[base] = value;
         continue;
       }
 
-      if (BOOLEANS.has(name)) {
-        flags[name] = true;
+      if (isBoolean) {
+        flags[base] = true;
         continue;
       }
 
-      const next = argv[index + 1];
-      if (next !== undefined && !next.startsWith('-')) {
-        flags[name] = next;
-        index += 1;
-      } else {
-        flags[name] = true;
+      const following = argv[index + 1];
+      if (following === undefined || following.startsWith('-')) {
+        throw new ArgError(`--${base} needs a value`);
       }
+      flags[base] = following;
+      index += 1;
       continue;
     }
 
@@ -105,4 +133,25 @@ export function parseArgs(argv) {
 
 export function hasFlag(flags, name) {
   return flags[name] === true;
+}
+
+/**
+ * A flag that belongs to another command is a mistake, not an invitation to
+ * ignore it: `configure --check` used to exit 0 while files were skipped.
+ */
+export function assertFlagsFor(command, flags = {}) {
+  const allowed = FLAGS_BY_COMMAND[command];
+  if (!allowed) return;
+  for (const name of Object.keys(flags)) {
+    if (allowed.has(name)) continue;
+    if (QUESTION_FLAGS.has(name) && (command === 'new' || command === 'configure')) continue;
+    const owners = Object.entries(FLAGS_BY_COMMAND)
+      .filter(([, set]) => set.has(name))
+      .map(([owner]) => owner);
+    throw new ArgError(
+      owners.length > 0
+        ? `--${name} belongs to ${owners.join(' or ')}, not \`${command}\``
+        : `--${name} is not an option for \`${command}\``,
+    );
+  }
 }

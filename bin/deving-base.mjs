@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { ArgError, parseArgs } from '../src/args.mjs';
+import { ArgError, assertFlagsFor, parseArgs } from '../src/args.mjs';
 import { runNew } from '../src/commands/new.mjs';
 import { runConfigure } from '../src/commands/configure.mjs';
 import { runUpgrade } from '../src/commands/upgrade.mjs';
@@ -73,6 +73,11 @@ async function main() {
   if (flags.version === true || command === 'version') {
     process.stdout.write(`${pkg.version}\n`);
     return 0;
+  }
+
+  assertFlagsFor(command, flags);
+  if (Object.keys(fields).length > 0 && command !== 'upgrade') {
+    throw new ArgError(`--field belongs to upgrade, not \`${command}\``);
   }
 
   const baseVersion = pkg.version;
