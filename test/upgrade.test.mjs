@@ -107,9 +107,11 @@ test('a file the layers no longer generate is reported as removed, never deleted
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     manifest.managed['obsolete.md'] = 'a'.repeat(64);
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    await writeFile(join(target, 'obsolete.md'), 'stale but mine\n');
 
     const result = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
     assert.ok(result.actions.some((action) => action.path === 'obsolete.md' && action.kind === 'removed'));
+    assert.equal(await readText(target, 'obsolete.md'), 'stale but mine\n', 'removing a layer never deletes the file');
   });
 });
 
@@ -126,5 +128,93 @@ test('the CLI exits 2 when a conflict is pending, and 0 when the tree is clean',
 
     const pending = bin(target, ['--check']);
     assert.equal(pending.status, 2);
+  });
+});
+
+test('a missing baseline is recreated from the local file when it was never edited', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const { rm } = await import('node:fs/promises');
+    await rm(join(target, '.deving-base/baseline/skills/README.md'));
+
+    const dry = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    const action = dry.actions.find((entry) => entry.path === 'skills/README.md');
+    assert.equal(action.kind, 'rebaseline', 'a missing baseline is repairable, not a permanent doubt');
+    assert.ok(dry.pending.some((entry) => entry.path === 'skills/README.md'), 'the gate must see the repair');
+
+    await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+    assert.equal(
+      await readText(target, '.deving-base/baseline/skills/README.md'),
+      await readText(target, 'skills/README.md'),
+      '--apply restores the baseline so the file can be compared again',
+    );
+    const clean = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.deepEqual(clean.pending, []);
+  });
+});
+
+test('a missing baseline next to a local edit is a conflict, never a silent overwrite', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const { rm } = await import('node:fs/promises');
+    await rm(join(target, '.deving-base/baseline/AGENTS.md'));
+    await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
+
+    const result = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+    assert.equal(result.actions.find((entry) => entry.path === 'AGENTS.md').kind, 'conflict');
+    assert.equal(await readText(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
+  });
+});
+
+test('a kept local edit is not recorded as if the user had never touched it', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const before = JSON.parse(await readFile(join(target, 'deving-base.json'), 'utf8')).managed['AGENTS.md'];
+    await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
+
+    await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+
+    const after = JSON.parse(await readFile(join(target, 'deving-base.json'), 'utf8')).managed['AGENTS.md'];
+    assert.equal(after, before, 'the record must keep describing what the tool wrote, not the local edit');
+
+    const again = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.equal(again.actions.find((entry) => entry.path === 'AGENTS.md').kind, 'keep');
+  });
+});
+
+test('a file the project owns but the tool never managed never fails the gate', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const manifestPath = join(target, 'deving-base.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    delete manifest.managed['docs/index.md'];
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    await writeFile(join(target, 'NOTES.md'), 'MY OWN NOTES\n');
+
+    const result = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.ok(result.actions.some((entry) => entry.path === 'docs/index.md' && entry.kind === 'unmanaged'));
+    assert.deepEqual(result.pending, [], 'an unmanaged file is information, not a pending change');
+  });
+});
+
+test('a removed file stops being reported once the project deletes it', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const { rm } = await import('node:fs/promises');
+    const manifestPath = join(target, 'deving-base.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    manifest.managed['obsolete.md'] = 'a'.repeat(64);
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    await writeFile(join(target, 'obsolete.md'), 'stale\n');
+
+    const reported = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.ok(reported.actions.some((entry) => entry.path === 'obsolete.md' && entry.kind === 'removed'));
+
+    await rm(join(target, 'obsolete.md'));
+    await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+
+    const settled = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.equal(settled.actions.some((entry) => entry.path === 'obsolete.md'), false, 'a deleted file is gone for good');
+    assert.deepEqual(settled.pending, []);
   });
 });
