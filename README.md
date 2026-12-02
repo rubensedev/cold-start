@@ -25,7 +25,7 @@ Scaffold a new project. Asks the questionnaire when run in a terminal; every ans
 ```bash
 deving-base new my-project --yes                       # every default
 deving-base new my-project --config base.json          # reproducible
-deving-base new my-project --no-layer-project --license Apache-2.0
+deving-base new my-project --no-layer-project --license none
 deving-base new my-project --print                     # list files, write nothing
 ```
 
@@ -43,10 +43,13 @@ deving-base configure . --yes
 
 Bring a generated project to the installed base version. Three-way comparison per managed file: your copy, the original from the version you scaffolded, the original of the version installed now.
 
-- A file you never touched is updated.
-- A file you edited is preserved, and reported as kept.
-- A file you edited that also changed upstream is a **conflict**: reported, never overwritten silently, and the command exits with code `2`.
-- A new question in the target version is reported; answer it with `--field key=value`.
+- `update` — you never touched it and the base moved: it is rewritten.
+- `keep` — you edited it and the base did not move: your edit stands, and the record of what the tool wrote stays the original, so a later upstream change still conflicts instead of overwriting you.
+- `conflict` — both sides moved: reported, never overwritten, and the command exits with code `2`.
+- `missing` — it was managed and disappeared: reported, not recreated behind your back.
+- `rebaseline` — the project file is intact but its baseline copy is gone or damaged: `--apply` restores the copy so the file can be compared again.
+- `removed` — the layer that generated it is off: reported while the file still exists, forgotten once you delete it. The tool never deletes your files.
+- `unmanaged` — the base generates a file at that path and this project never owned it: reported, never touched, and never counted as pending.
 
 Dry run is the default. Nothing is written without `--apply`.
 
@@ -56,7 +59,7 @@ deving-base upgrade --apply    # write the safe changes
 deving-base upgrade --check    # CI gate: exit 2 when anything is pending
 ```
 
-How the comparison works: the generated project carries `deving-base.json` — the base version, the answers, and a sha256 per managed file — plus `.deving-base/baseline/`, the exact content that was generated. Commit both. That is what makes "did the project diverge?" answerable without guessing.
+How the comparison works: the generated project carries `deving-base.json` — the base version, the answers, and a sha256 of every managed file — plus `.deving-base/baseline/`, the exact content that was generated. Commit both. The baseline copy answers "what did the tool write?"; the hash answers the same question even when that copy is missing, which is why a damaged baseline is repaired instead of leaving the file permanently unreviewable.
 
 ## What it generates
 
@@ -71,7 +74,7 @@ How the comparison works: the generated project carries `deving-base.json` — t
 | `hooks` | `.githooks/` with conventional-commit validation, lint, pre-push tests and a post-merge notice, plus `tools/setup-hooks.mjs` |
 | `release` | release-please configuration, manifest and workflow, with the versioning policy written down |
 
-Each layer is optional. Disabling one removes its files entirely — there is no dead configuration left behind.
+Each layer is optional. Turning one off stops generating its files: `upgrade` reports them as `removed` and leaves the deletion to you, and the next run forgets the ones you deleted.
 
 ## Non-goals
 
