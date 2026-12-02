@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { basename } from 'node:path';
 import { buildPlan } from '../plan.mjs';
 import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, serializeManifest } from '../manifest.mjs';
-import { resolveDefaults, validateAnswers } from '../questions.mjs';
+import { askAnswers, resolveDefaults, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { listEntries, readIfExists, writeText } from '../fs.mjs';
 
@@ -15,7 +15,7 @@ import { listEntries, readIfExists, writeText } from '../fs.mjs';
  * earlier run is still ours after a skipped re-run, so it stays managed. Only
  * losing that record would silence the upgrade that owns it.
  */
-export async function runConfigure({ args, flags, baseVersion, out = console }) {
+export async function runConfigure({ args, flags, baseVersion, out = console, ask = null }) {
   const target = resolve(args[0] ?? '.');
   const entries = await listEntries(target);
   if (entries === null) {
@@ -29,8 +29,15 @@ export async function runConfigure({ args, flags, baseVersion, out = console }) 
   // already recorded, then the defaults. Re-running configure must not reset
   // answers the user gave once: it is an adoption step, not a fresh scaffold.
   const config = await readConfigFile(flags.config);
-  const merged = mergeAnswers(mergeAnswers(previous?.answers ?? {}, config), answersFromFlags(flags));
-  const answers = resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
+  const stored = previous?.answers ?? {};
+  const merged = mergeAnswers(mergeAnswers(stored, config), answersFromFlags(flags));
+  const answers = ask
+    ? await askAnswers({
+        given: mergeAnswers(config, answersFromFlags(flags)),
+        defaults: { ...stored, name: stored.name ?? basename(target) },
+        ask,
+      })
+    : resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
 
   const problems = validateAnswers(answers);
   if (problems.length > 0) {

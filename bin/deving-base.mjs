@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
 import { ArgError, assertFlagsFor, parseArgs } from '../src/args.mjs';
+import { createAsker } from '../src/prompt.mjs';
 import { runNew } from '../src/commands/new.mjs';
 import { runConfigure } from '../src/commands/configure.mjs';
 import { runUpgrade } from '../src/commands/upgrade.mjs';
@@ -41,7 +43,7 @@ Layers (all enabled by default)
   --layer-release / --no-layer-release
 
 Behaviour
-  --yes                         accept every default
+  --yes                         accept every default, never ask
   --print                       list the files without writing them
   --force                       new: write into a non-empty directory
                                 configure: replace files that already exist
@@ -50,6 +52,10 @@ Behaviour
   --check                       upgrade: exit 2 when anything is pending
   --field <key=value>           upgrade: answer a question added by this version
   --json                        machine-readable summary where supported
+
+In a terminal, new and configure ask the questionnaire, offering the default of
+every answer. Press enter to accept it, or a single dash to clear it. --yes, a
+non-interactive shell, or an explicit flag for that answer skips the question.
 
 Exit codes
   0  success
@@ -82,14 +88,35 @@ async function main() {
 
   const baseVersion = pkg.version;
 
+  const wantsQuestions =
+    process.stdin.isTTY === true &&
+    flags.yes !== true &&
+    flags.print !== true &&
+    (command === 'new' || command === 'configure');
+
+  let rl = null;
+  let ask = null;
+  if (wantsQuestions) {
+    rl = createInterface({ input: process.stdin, output: process.stdout });
+    ask = createAsker((prompt) => rl.question(prompt));
+  }
+
+  try {
+    return await dispatch({ command, args, flags, fields, baseVersion, ask });
+  } finally {
+    rl?.close();
+  }
+}
+
+async function dispatch({ command, args, flags, fields, baseVersion, ask }) {
   if (command === 'new') {
-    const result = await runNew({ args, flags, baseVersion });
+    const result = await runNew({ args, flags, baseVersion, ask });
     summarise(result, flags.json);
     return 0;
   }
 
   if (command === 'configure') {
-    const result = await runConfigure({ args, flags, baseVersion });
+    const result = await runConfigure({ args, flags, baseVersion, ask });
     summarise(result, flags.json);
     return 0;
   }
