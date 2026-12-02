@@ -7,9 +7,13 @@ import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { listEntries, readIfExists, writeText } from '../fs.mjs';
 
 /**
- * Adopt a project that already exists. The one rule that cannot bend: a file
- * this command did not create is never overwritten without --force, and a file
- * it skipped is never recorded as managed, so a later upgrade cannot touch it.
+ * Adopt a project that already exists. The rule that cannot bend: a file this
+ * command did not create is never overwritten without --force, and a file it
+ * skipped is never recorded as managed, so a later upgrade cannot touch it.
+ *
+ * The mirror rule matters just as much: a file this command created in an
+ * earlier run is still ours after a skipped re-run, so it stays managed. Only
+ * losing that record would silence the upgrade that owns it.
  */
 export async function runConfigure({ args, flags, baseVersion, out = console }) {
   const target = resolve(args[0] ?? '.');
@@ -18,8 +22,14 @@ export async function runConfigure({ args, flags, baseVersion, out = console }) 
     throw new Error(`${target} does not exist. Use \`new\` to create a project.`);
   }
 
+  const previousText = await readIfExists(join(target, MANIFEST_FILE));
+  const previous = previousText ? parseManifest(previousText) : null;
+
+  // Precedence: flags, then a config file, then the answers this project
+  // already recorded, then the defaults. Re-running configure must not reset
+  // answers the user gave once: it is an adoption step, not a fresh scaffold.
   const config = await readConfigFile(flags.config);
-  const merged = mergeAnswers(config, answersFromFlags(flags));
+  const merged = mergeAnswers(mergeAnswers(previous?.answers ?? {}, config), answersFromFlags(flags));
   const answers = resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
 
   const problems = validateAnswers(answers);
@@ -28,8 +38,6 @@ export async function runConfigure({ args, flags, baseVersion, out = console }) 
   }
 
   const plan = buildPlan(answers, { baseVersion });
-  const previousText = await readIfExists(join(target, MANIFEST_FILE));
-  const previous = previousText ? parseManifest(previousText) : null;
 
   const created = [];
   const identical = [];
@@ -87,10 +95,11 @@ export async function runConfigure({ args, flags, baseVersion, out = console }) 
     files: new Map([...owned].filter(([path]) => !skipped.some((entry) => entry.path === path))),
   });
   if (previous) {
+    // Everything this project already owned stays owned, including the files
+    // that were skipped above: skipping is a decision about writing, never
+    // about who is responsible for the file afterwards.
     for (const [path, hash] of Object.entries(previous.managed)) {
-      if (!manifest.managed[path] && !skipped.some((entry) => entry.path === path)) {
-        manifest.managed[path] = hash;
-      }
+      if (!manifest.managed[path]) manifest.managed[path] = hash;
     }
   }
   await writeText(join(target, MANIFEST_FILE), serializeManifest(manifest));
