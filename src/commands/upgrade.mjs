@@ -100,6 +100,13 @@ export async function runUpgrade({ args, flags, fields = {}, baseVersion, out = 
   }
 
   if (pending.length === 0 && forgotten.length === 0) {
+    if (flags.apply === true && manifest.baseVersion !== baseVersion) {
+      // Every baseline already holds what this version generates, so the only
+      // thing left to record is which version produced them.
+      await writeText(join(target, MANIFEST_FILE), serializeManifest({ ...manifest, baseVersion, answers }));
+      out.log(`up to date at ${baseVersion} (recorded, was ${manifest.baseVersion})`);
+      return { target, baseVersion, actions, pending, conflicts, applied: true, writtenFiles: 0 };
+    }
     out.log(`up to date at ${baseVersion}`);
     return { target, baseVersion, actions, pending, conflicts, applied: false };
   }
