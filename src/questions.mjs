@@ -37,7 +37,7 @@ export const QUESTIONS = [
     flag: 'license',
     type: 'select',
     prompt: 'Licence',
-    choices: ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'none'],
+    choices: ['MIT', 'none'],
     default: 'MIT',
   },
   {

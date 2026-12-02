@@ -1,0 +1,114 @@
+import { join, resolve } from 'node:path';
+import { basename } from 'node:path';
+import { buildPlan } from '../plan.mjs';
+import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, serializeManifest } from '../manifest.mjs';
+import { resolveDefaults, validateAnswers } from '../questions.mjs';
+import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
+import { listEntries, readIfExists, writeText } from '../fs.mjs';
+
+/**
+ * Adopt a project that already exists. The one rule that cannot bend: a file
+ * this command did not create is never overwritten without --force, and a file
+ * it skipped is never recorded as managed, so a later upgrade cannot touch it.
+ */
+export async function runConfigure({ args, flags, baseVersion, out = console }) {
+  const target = resolve(args[0] ?? '.');
+  const entries = await listEntries(target);
+  if (entries === null) {
+    throw new Error(`${target} does not exist. Use \`new\` to create a project.`);
+  }
+
+  const config = await readConfigFile(flags.config);
+  const merged = mergeAnswers(config, answersFromFlags(flags));
+  const answers = resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
+
+  const problems = validateAnswers(answers);
+  if (problems.length > 0) {
+    throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+  }
+
+  const plan = buildPlan(answers, { baseVersion });
+  const previousText = await readIfExists(join(target, MANIFEST_FILE));
+  const previous = previousText ? parseManifest(previousText) : null;
+
+  const created = [];
+  const identical = [];
+  const skipped = [];
+  const overwritten = [];
+
+  // A project that already owns its documentation router cannot receive the
+  // generated corpus: the documents would exist and the router would not link
+  // them, which is exactly the incoherence docs-check reports. Skip the whole
+  // corpus instead of shipping a broken half.
+  const existingRouter = await readIfExists(join(target, 'docs/index.md'));
+  const routerConflicts =
+    existingRouter !== null && existingRouter !== plan.files.get('docs/index.md') && flags.force !== true;
+  const corpusPaths = ['docs-check.config.json', 'tools/check-docs.mjs'];
+  const inCorpus = (path) =>
+    (routerConflicts && (path.startsWith('docs/') || corpusPaths.includes(path))) || false;
+
+  for (const [path, content] of plan.files) {
+    if (inCorpus(path)) {
+      skipped.push({ path, reason: 'the project already owns docs/index.md; the generated corpus was skipped' });
+      continue;
+    }
+
+    const current = await readIfExists(join(target, path));
+
+    if (current === null) {
+      await writeText(join(target, path), content);
+      await writeText(join(target, BASELINE_DIR, path), content);
+      created.push(path);
+      continue;
+    }
+
+    if (current === content) {
+      if ((await readIfExists(join(target, BASELINE_DIR, path))) === null) {
+        await writeText(join(target, BASELINE_DIR, path), content);
+      }
+      identical.push(path);
+      continue;
+    }
+
+    if (flags.force === true) {
+      await writeText(join(target, path), content);
+      await writeText(join(target, BASELINE_DIR, path), content);
+      overwritten.push(path);
+      continue;
+    }
+
+    skipped.push({ path, reason: 'already exists with different content; left untouched' });
+  }
+
+  const owned = plan.files;
+  const manifest = buildManifest({
+    version: baseVersion,
+    answers: { ...(previous?.answers ?? {}), ...answers },
+    files: new Map([...owned].filter(([path]) => !skipped.some((entry) => entry.path === path))),
+  });
+  if (previous) {
+    for (const [path, hash] of Object.entries(previous.managed)) {
+      if (!manifest.managed[path] && !skipped.some((entry) => entry.path === path)) {
+        manifest.managed[path] = hash;
+      }
+    }
+  }
+  await writeText(join(target, MANIFEST_FILE), serializeManifest(manifest));
+
+  out.log(`${created.length} file(s) created, ${identical.length} already correct, ${skipped.length} skipped`);
+  for (const entry of skipped) out.log(`  skipped ${entry.path}: ${entry.reason}`);
+  if (routerConflicts) {
+    out.log(
+      '\nThis project already has docs/index.md, so the generated documentation corpus was not written.\n' +
+        'Register your own documents there, or remove docs/index.md and re-run to take the generated one.',
+    );
+  }
+  if (overwritten.length > 0) {
+    out.log(`  overwritten with --force: ${overwritten.join(', ')}`);
+  }
+  if (skipped.length > 0) {
+    out.log('\nRe-run with --force to replace the skipped files, or delete them and run this again.');
+  }
+
+  return { target, created, identical, skipped, overwritten, answers, manifest };
+}
