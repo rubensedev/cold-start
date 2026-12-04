@@ -231,3 +231,22 @@ test('a newer base version with unchanged files is recorded, not silently ignore
     assert.deepEqual(clean.pending, []);
   });
 });
+
+test('a file the tool never managed is never adopted by --apply', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const manifestPath = join(target, 'deving-base.json'.replace('deving-base', 'hot-start-gh'));
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    delete manifest.managed['docs/index.md'];
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    await writeFile(join(target, 'docs/index.md'), '# My own router\n');
+
+    await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+
+    const after = JSON.parse(await readFile(manifestPath, 'utf8'));
+    assert.equal(after.managed['docs/index.md'], undefined, 'an unmanaged file cannot become managed by applying');
+
+    const again = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.equal(again.actions.find((entry) => entry.path === 'docs/index.md').kind, 'unmanaged');
+  });
+});

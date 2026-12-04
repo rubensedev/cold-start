@@ -18,7 +18,7 @@ export function build({ answers, add }) {
   add('hooks', '.githooks/commit-msg', template('.githooks/commit-msg'));
   add('hooks', '.githooks/pre-commit', render(template('.githooks/pre-commit'), vars, { file: '.githooks/pre-commit' }));
   add('hooks', '.githooks/pre-push', render(template('.githooks/pre-push'), vars, { file: '.githooks/pre-push' }));
-  add('hooks', '.githooks/post-merge', template('.githooks/post-merge'));
+  add('hooks', '.githooks/post-merge', render(template('.githooks/post-merge'), vars, { file: '.githooks/post-merge' }));
   add('hooks', 'tools/validate-commit-msg.mjs', template('tools/validate-commit-msg.mjs'));
   add('hooks', 'tools/setup-hooks.mjs', template('tools/setup-hooks.mjs'));
 }

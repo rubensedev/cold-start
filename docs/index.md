@@ -12,6 +12,7 @@ Read this before searching anything else. Every question has exactly one owning 
 | May I, or must I? (issues, branches, commits, pull requests) | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | How do I triage, and what does priority mean? | [triage.md](knowledge/triage.md) |
 | How is the GitHub Project set up? | [github-project.md](knowledge/github-project.md) |
+| Which branches exist, and how are they protected? | [branches.md](knowledge/branches.md) |
 | How is a release cut? | [releases.md](knowledge/releases.md) |
 | Where does an agent start? | [AGENTS.md](../AGENTS.md) |
 

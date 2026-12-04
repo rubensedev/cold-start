@@ -135,3 +135,21 @@ test('layer builders are the documented contract', () => {
 });
 
 export { silent };
+
+test('the branches layer ships a script wired to the answered branch names', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+
+  const script = generated.files.get('tools/setup-branches.mjs');
+  assert.ok(script, 'the setup script is part of the layer');
+  assert.match(script, /'trunk'/, 'the default branch reaches the script');
+  assert.match(script, /'next'/, 'the integration branch reaches the script');
+
+  const hook = generated.files.get('.githooks/post-merge');
+  assert.match(hook, /integration="next"/, 'the hook prunes against the integration branch');
+
+  const doc = generated.files.get('docs/knowledge/branches.md');
+  assert.match(doc, /`trunk`/, 'the documentation names the default branch');
+  assert.match(doc, /`next`/, 'the documentation names the integration branch');
+});

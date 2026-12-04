@@ -6,6 +6,8 @@ It generates a project's base from a guided questionnaire — documentation that
 
 Framework-agnostic: nothing here assumes a language, a test runner or a framework. Commands come from your answers.
 
+GitHub-first, and explicit about it: everything that touches a repository — issue forms, labels, the Project, the branching model, CI, releases — is built for GitHub. Six of the nine layers are GitHub-specific by design. `docs`, `agents` and `hooks` need nothing but `git`, and the generator itself never talks to a host.
+
 ## Install
 
 ```bash
@@ -69,9 +71,10 @@ How the comparison works: the generated project carries `hot-start-gh.json` — 
 | `agents` | `AGENTS.md` entry point, skill registry convention, work-tracking convention with its template |
 | `github` | Issue forms for features and bugs with pre-flight checks, and a pull request template |
 | `labels` | The label taxonomy — type, status, priority, impact — plus `tools/apply-labels.mjs` |
-| `project` | `tools/setup-project.mjs`, which creates a GitHub Project with `Priority` and `Impact` single-select fields |
+| `project` | `tools/setup-project.mjs`, which creates a GitHub Project with `Priority` and `Impact` single-select fields, and the documented triage flow |
+| `branches` | `tools/setup-branches.mjs`: the integration branch exists, both long-lived branches require a pull request and refuse force-push and deletion, and merged pull requests delete their branch |
 | `ci` | Checks workflow built from your own commands, and a documentation-check workflow |
-| `hooks` | `.githooks/` with conventional-commit validation, lint, pre-push tests and a post-merge notice, plus `tools/setup-hooks.mjs` |
+| `hooks` | `.githooks/` with conventional-commit validation, lint, pre-push tests and a post-merge cleanup, plus `tools/setup-hooks.mjs` |
 | `release` | release-please configuration, manifest and workflow, with the versioning policy written down |
 
 Each layer is optional. Turning one off stops generating its files: `upgrade` reports them as `removed` and leaves the deletion to you, and the next run forgets the ones you deleted.
@@ -81,6 +84,7 @@ Each layer is optional. Turning one off stops generating its files: `upgrade` re
 - No product content: no domain models, no brand assets, no user-facing copy.
 - Not a framework or a runtime dependency. After scaffolding, the CLI is not imported by your app.
 - Not a configuration manager. It writes files once and can update the ones it owns.
+- Not multi-host. GitLab, Gitea and Bitbucket are out of scope; a layer that claims otherwise would be untested optimism.
 
 ## Name, versioning and publication
 
