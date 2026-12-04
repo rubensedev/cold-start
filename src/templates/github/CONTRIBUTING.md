@@ -32,12 +32,22 @@ A pull request is rejected when its linked issue is not approved. That rule is w
 
 ## Commits
 
-Conventional Commits. A commit that relates to an issue ends its subject with `(#N)`.
+Conventional Commits, and the subject names the issue it belongs to:
 
 ```text
 feat(scope): describe the change in the imperative mood (#12)
 fix(scope): describe the defect that is now gone (#34)
+chore(deps): bump the action that no issue tracks [no-issue]
 ```
+
+The rule exists because the reference has to survive what happens to commits
+afterwards: a squash, a rebase, a cherry-pick, a copy into a chat. A body
+reference is lost; a subject reference is not. `[no-issue]` is the explicit way
+out for work that genuinely belongs to no issue — Dependabot bumps, release
+plumbing — and writing it is a decision, not a bypass.
+
+The `commit-msg` hook enforces the convention, showing the problem and the
+expected shape instead of failing silently.
 
 ## Pull requests
 
