@@ -14,7 +14,7 @@ const FIELDS = [
   { name: 'Impact', options: ['user-facing', 'internal'] },
 ];
 
-const DEFAULT_TITLE = 'cold-start';
+const DEFAULT_TITLE = 'hot-start-gh';
 
 function parseArgs(argv) {
   const options = { title: DEFAULT_TITLE, owner: null };

@@ -4,6 +4,7 @@ import { build as buildAgents } from './layers/agents.mjs';
 import { build as buildGithub } from './layers/github.mjs';
 import { build as buildLabels } from './layers/labels.mjs';
 import { build as buildProject } from './layers/project.mjs';
+import { build as buildBranches } from './layers/branches.mjs';
 import { build as buildCi } from './layers/ci.mjs';
 import { build as buildHooks } from './layers/hooks.mjs';
 import { build as buildRelease } from './layers/release.mjs';
@@ -25,6 +26,7 @@ export const LAYER_BUILDERS = {
   github: buildGithub,
   labels: buildLabels,
   project: buildProject,
+  branches: buildBranches,
   ci: buildCi,
   hooks: buildHooks,
   release: buildRelease,

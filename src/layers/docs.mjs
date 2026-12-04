@@ -26,6 +26,11 @@ const SIBLING_ROWS = [
     question: { en: 'How is the GitHub Project set up?', es: '¿Cómo está montado el GitHub Project?' },
   },
   {
+    layer: 'branches',
+    link: 'knowledge/branches.md',
+    question: { en: 'Which branches exist, and how are they protected?', es: '¿Qué ramas existen y cómo están protegidas?' },
+  },
+  {
     layer: 'release',
     link: 'knowledge/releases.md',
     question: { en: 'How is a release cut?', es: '¿Cómo se corta un release?' },
