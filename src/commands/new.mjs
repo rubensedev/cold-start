@@ -13,6 +13,7 @@ function nextSteps(answers, dir) {
   if (answers.layers?.hooks) steps.push('node tools/setup-hooks.mjs');
   if (answers.layers?.labels) steps.push('node tools/apply-labels.mjs');
   if (answers.layers?.project) steps.push('node tools/setup-project.mjs');
+  if (answers.layers?.branches) steps.push('node tools/setup-branches.mjs');
   steps.push('git add -A && git commit -m "chore: initial commit"');
   return steps;
 }
