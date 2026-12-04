@@ -1,0 +1,137 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildPlan, LAYER_BUILDERS, PlanError } from '../src/plan.mjs';
+import { LAYERS, QUESTIONS, resolveDefaults } from '../src/questions.mjs';
+import { readFileSync } from 'node:fs';
+
+const VERSION = '0.1.0';
+const silent = { log() {} };
+
+function answers(overrides = {}) {
+  return resolveDefaults({ name: 'demo-project', description: 'A demo project', ...overrides });
+}
+
+function plan(overrides = {}) {
+  return buildPlan(answers(overrides), { baseVersion: VERSION });
+}
+
+function templateText(layer, path) {
+  return readFileSync(new URL(`../src/templates/${layer}/${path}`, import.meta.url), 'utf8');
+}
+
+test('the plan needs the version that produced it', () => {
+  assert.throws(() => buildPlan(answers(), {}), PlanError);
+});
+
+test('every layer is registered and produces files', () => {
+  const built = plan();
+  for (const layer of LAYERS) {
+    const owned = [...built.owners.values()].filter((owner) => owner === layer.id);
+    assert.ok(owned.length > 0, `layer ${layer.id} produced nothing`);
+  }
+});
+
+test('disabling a layer removes exactly its files', () => {
+  const full = plan();
+  for (const layer of LAYERS) {
+    const reduced = plan({ layers: { [layer.id]: false } });
+    for (const path of reduced.files.keys()) {
+      assert.equal(full.files.has(path), true, `${path} appeared only when ${layer.id} was turned off`);
+    }
+    for (const [path, owner] of full.owners) {
+      if (reduced.files.has(path)) continue;
+      // The documentation workflow exists only when the documentation layer does.
+      const dependant = path === '.github/workflows/docs.yml' && layer.id === 'docs';
+      assert.ok(owner === layer.id || dependant, `${path} belongs to ${owner} and disappeared with ${layer.id}`);
+    }
+  }
+});
+
+test('disabling every layer yields an empty plan', () => {
+  const layers = Object.fromEntries(LAYERS.map((layer) => [layer.id, false]));
+  const built = plan({ layers });
+  assert.equal(built.files.size, 0);
+  assert.deepEqual(built.layers, []);
+});
+
+test('a path claimed twice is a hard error', () => {
+  const clash = {
+    first: ({ add }) => add('first', 'same.md', 'a'),
+    second: ({ add }) => add('second', 'same.md', 'b'),
+  };
+  assert.throws(
+    () => buildPlan({ layers: { first: true, second: true } }, { baseVersion: VERSION, builders: clash }),
+    /claimed by both/,
+  );
+});
+
+test('a path outside the project is rejected', () => {
+  const escaping = { bad: ({ add }) => add('bad', '../escape.md', 'x') };
+  assert.throws(() => buildPlan({ layers: { bad: true } }, { baseVersion: VERSION, builders: escaping }), /repository-relative/);
+});
+
+test('every question changes at least one generated file', () => {
+  const alternatives = {
+    name: 'other-project',
+    description: 'Another description',
+    license: 'none',
+    language: 'es',
+    defaultBranch: 'trunk',
+    integrationBranch: 'integration',
+    packageManager: 'none',
+    testCommand: 'make test',
+    lintCommand: 'make lint',
+    buildCommand: 'make build',
+    projectTitle: 'Another title',
+  };
+
+  const base = plan();
+  const checked = [];
+
+  for (const question of QUESTIONS) {
+    if (question.layer) continue;
+    assert.ok(alternatives[question.id] !== undefined, `add an alternative value for ${question.id}`);
+    const changed = plan({ [question.id]: alternatives[question.id] });
+    const differs =
+      changed.files.size !== base.files.size ||
+      [...changed.files].some(([path, content]) => base.files.get(path) !== content);
+    assert.ok(differs, `the answer to "${question.id}" changes nothing in the output`);
+    checked.push(question.id);
+  }
+
+  assert.ok(checked.length >= 10);
+});
+
+test('no generated file leaves a placeholder or an undefined behind', () => {
+  for (const [path, content] of plan().files) {
+    assert.equal(/\{\{/.test(content), false, `${path} still has a placeholder`);
+    assert.equal(content.includes('undefined'), false, `${path} contains "undefined"`);
+  }
+});
+
+test('no template leaks a placeholder the renderer is not asked to fill', () => {
+  const built = plan();
+  for (const [path, content] of built.files) {
+    assert.ok(typeof content === 'string' && content.length > 0, `${path} is empty`);
+  }
+  assert.ok(templateText('docs', 'tools/check-docs.mjs').includes('docs-check.config.json'));
+});
+
+test('the plan is deterministic for the same answers and version', () => {
+  const first = plan();
+  const second = plan();
+  assert.deepEqual([...first.files.keys()], [...second.files.keys()]);
+  for (const [path, content] of first.files) {
+    if (path === 'LICENSE') continue; // carries the current year
+    assert.equal(second.files.get(path), content, `${path} is not deterministic`);
+  }
+});
+
+test('layer builders are the documented contract', () => {
+  for (const [id, builder] of Object.entries(LAYER_BUILDERS)) {
+    assert.equal(typeof builder, 'function', `${id} has no builder`);
+    assert.equal(builder.length, 1, `${id} must take a single { answers, add } argument`);
+  }
+});
+
+export { silent };

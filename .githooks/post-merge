@@ -1,0 +1,6 @@
+#!/bin/sh
+# Announces a change to the hook setup. Never fails a merge.
+if git diff ORIG_HEAD HEAD --name-only 2>/dev/null | grep -q '^\.githooks/'; then
+  echo "note: .githooks/ changed in this merge. Run: node tools/setup-hooks.mjs"
+fi
+exit 0

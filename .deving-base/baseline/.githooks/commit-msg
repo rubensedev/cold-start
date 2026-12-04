@@ -1,0 +1,3 @@
+#!/bin/sh
+# Validates the commit message with the project's convention.
+exec node tools/validate-commit-msg.mjs "$1"

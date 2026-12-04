@@ -1,0 +1,41 @@
+# Trabajar en {{name}}
+
+Este archivo es el punto de entrada para cualquiera —persona o agente— que cambie este repositorio. Léelo una vez y luego síguelo.
+
+## Lee primero
+
+1. [docs/index.md](docs/index.md) — el enrutador de conocimiento. Asigna cada pregunta al único documento que la posee.
+2. El documento de tarea del trabajo que vayas a hacer, si existe.
+
+No explores el repositorio adivinando dónde vive una política. Si el enrutador no responde a tu pregunta, eso es un defecto del enrutador: añade la fila y el documento.
+
+## Innegociables
+
+- Nunca leas, imprimas, copies ni confirmes secretos: archivos de entorno, claves, tokens, credenciales.
+- Nunca reescribas historia publicada, hagas force-push sobre una rama compartida ni borres datos sin permiso explícito.
+- Nunca afirmes que una comprobación pasó si no la ejecutaste y viste el resultado.
+- Mantén los cambios revisables. Si un cambio no se puede revisar de una sentada, son dos cambios.
+- Un documento que contradice al código es un defecto del documento. Gana el código.
+
+## Conocimiento
+
+Los hechos duraderos viven en documentos propios bajo `docs/`, nunca en comentarios dispersos ni en el historial de chat. Un documento nuevo se registra en el enrutador en el mismo cambio, y `node tools/check-docs.mjs` lo comprueba.
+
+## Skills
+
+Los procedimientos reutilizables viven en `skills/<nombre>/SKILL.md`. Lee [skills/README.md](skills/README.md) antes de añadir uno, y carga el skill que corresponda al trabajo en lugar de improvisar el procedimiento.
+
+## Trabajo de varios pasos
+
+El trabajo que abarca más de una sesión recibe un documento bajo `tasks/`, escrito antes del primer cambio. Lee [tasks/README.md](tasks/README.md) para el formato y copia [tasks/_template.md](tasks/_template.md).
+
+## Comandos
+
+{{commands}}
+
+## Definición de terminado
+
+- El comportamiento funciona, y lo viste funcionar.
+- Las comprobaciones que lo cubren se ejecutan y pasan.
+- La documentación y el enrutador se actualizan en el mismo cambio.
+- Nada ajeno se reformateó, renombró ni borró.
