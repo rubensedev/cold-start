@@ -12,8 +12,9 @@ export const LAYERS = [
   { id: 'github', prompt: 'GitHub layer: issue forms and pull request template' },
   { id: 'labels', prompt: 'Label taxonomy: type, status, priority and impact' },
   { id: 'project', prompt: 'GitHub Project: priority and impact fields, set up by script' },
+  { id: 'branches', prompt: 'Branching model: integration branch, protection and merged-branch cleanup' },
   { id: 'ci', prompt: 'Continuous integration: checks workflow' },
-  { id: 'hooks', prompt: 'Git hooks: commit message validation, pre-push checks, post-merge notice' },
+  { id: 'hooks', prompt: 'Git hooks: commit message validation, pre-push checks, post-merge cleanup' },
   { id: 'release', prompt: 'Releases: semantic versioning, changelog, tags and GitHub Releases' },
 ];
 

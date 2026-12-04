@@ -1,4 +1,4 @@
-# cold-start — feature name
+# hot-start-gh — feature name
 
 Branch `<branch>` from `<base branch>`.
 

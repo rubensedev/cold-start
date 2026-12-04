@@ -1,4 +1,4 @@
-# Contributing to cold-start
+# Contributing to hot-start-gh
 
 
 

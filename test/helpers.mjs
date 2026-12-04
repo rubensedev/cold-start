@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export async function withTempDir(run) {
-  const dir = await mkdtemp(join(tmpdir(), 'cold-start-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'hot-start-gh-test-'));
   try {
     return await run(dir);
   } finally {

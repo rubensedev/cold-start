@@ -28,3 +28,27 @@ The script is idempotent: it finds the project by title, links the repository, a
 gh project list --owner <login>
 gh project field-list <number> --owner <login>
 ```
+
+## The whole triage setup, in order
+
+```bash
+gh auth refresh -s project                                  # once, if the token lacks project
+node tools/apply-labels.mjs                                 # the taxonomy: type, status, priority, impact
+node tools/setup-project.mjs                                # the Project and its two single-select fields
+node tools/setup-branches.mjs                               # the integration branch and its protection
+```
+
+Three scripts, each idempotent, each safe to re-run after editing its table. In
+that order, because the Project mirrors labels that have to exist first.
+
+## The one step no script can do
+
+GitHub creates a Project's built-in workflows from the interface, not the API.
+Open the Project, `⋯` → **Workflows**, and enable:
+
+- **Auto-add to project**: filter `is:issue is:open` — every new issue lands in
+  the board without a human memory in the loop.
+- **Item closed** → `Status: Done` — the board reflects reality for free.
+
+Do it once per Project. Everything else about triage is reproducible from the
+repository, which is the point: no setup lives only in somebody's head.

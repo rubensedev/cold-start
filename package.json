@@ -1,10 +1,10 @@
 {
-  "name": "@rubensedev/cold-start",
+  "name": "hot-start-gh",
   "version": "0.2.0",
   "description": "A guided, versioned base for new projects: documentation system, GitHub layer, CI, git hooks, releases and agent conventions, generated from a questionnaire.",
   "type": "module",
   "bin": {
-    "cold-start": "bin/cold-start.mjs"
+    "hot-start-gh": "bin/hot-start-gh.mjs"
   },
   "exports": {
     ".": "./src/index.mjs"
@@ -38,10 +38,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rubensedev/cold-start.git"
+    "url": "git+https://github.com/rubensedev/hot-start-gh.git"
   },
   "bugs": {
-    "url": "https://github.com/rubensedev/cold-start/issues"
+    "url": "https://github.com/rubensedev/hot-start-gh/issues"
   },
-  "homepage": "https://github.com/rubensedev/cold-start#readme"
+  "homepage": "https://github.com/rubensedev/hot-start-gh#readme"
 }
