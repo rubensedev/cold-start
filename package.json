@@ -1,10 +1,10 @@
 {
-  "name": "deving-base",
+  "name": "@rubensedev/cold-start",
   "version": "0.2.0",
   "description": "A guided, versioned base for new projects: documentation system, GitHub layer, CI, git hooks, releases and agent conventions, generated from a questionnaire.",
   "type": "module",
   "bin": {
-    "deving-base": "bin/deving-base.mjs"
+    "cold-start": "bin/cold-start.mjs"
   },
   "exports": {
     ".": "./src/index.mjs"
@@ -38,10 +38,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rubensedev/project-base.git"
+    "url": "git+https://github.com/rubensedev/cold-start.git"
   },
   "bugs": {
-    "url": "https://github.com/rubensedev/project-base/issues"
+    "url": "https://github.com/rubensedev/cold-start/issues"
   },
-  "homepage": "https://github.com/rubensedev/project-base#readme"
+  "homepage": "https://github.com/rubensedev/cold-start#readme"
 }
