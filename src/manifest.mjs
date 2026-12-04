@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
-export const MANIFEST_FILE = 'cold-start.json';
-export const STATE_DIR = '.cold-start';
-export const BASELINE_DIR = '.cold-start/baseline';
+export const MANIFEST_FILE = 'hot-start-gh.json';
+export const STATE_DIR = '.hot-start-gh';
+export const BASELINE_DIR = '.hot-start-gh/baseline';
 
 const HASH = /^[0-9a-f]{64}$/;
 
