@@ -12,16 +12,16 @@ import { PlanError } from '../src/plan.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-const HELP = `cold-start ${pkg.version}
+const HELP = `hot-start-gh ${pkg.version}
 
 Generate a project base from a questionnaire, then keep it updatable.
 
 Usage
-  cold-start new [dir] [options]        scaffold a new project
-  cold-start configure [dir] [options]  adopt an existing project
-  cold-start upgrade [dir] [options]    bring a generated project up to date
-  cold-start help | --help | -h
-  cold-start version | -v
+  hot-start-gh new [dir] [options]        scaffold a new project
+  hot-start-gh configure [dir] [options]  adopt an existing project
+  hot-start-gh upgrade [dir] [options]    bring a generated project up to date
+  hot-start-gh help | --help | -h
+  hot-start-gh version | -v
 
 Answers
   --name <value>                --description <value>

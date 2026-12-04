@@ -8,7 +8,7 @@ import { runNew, runUpgrade } from '../src/index.mjs';
 import { withTempDir, readText } from './helpers.mjs';
 
 const VERSION = '0.1.0';
-const BIN = fileURLToPath(new URL('../bin/cold-start.mjs', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/hot-start-gh.mjs', import.meta.url));
 const silent = { log() {} };
 
 async function scaffold(dir) {
@@ -55,7 +55,7 @@ test('an untouched file is updated when the generated content moves', async () =
     const target = await scaffold(dir);
     // Simulate the older version's baseline: both the file and its baseline were "OLD".
     await writeFile(join(target, 'README.md'), 'OLD README\n');
-    await writeFile(join(target, '.cold-start/baseline/README.md'), 'OLD README\n');
+    await writeFile(join(target, '.hot-start-gh/baseline/README.md'), 'OLD README\n');
 
     const dry = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
     assert.ok(dry.actions.some((action) => action.path === 'README.md' && action.kind === 'update'));
@@ -71,7 +71,7 @@ test('a file changed on both sides is a conflict and is left untouched', async (
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
-    await writeFile(join(target, '.cold-start/baseline/AGENTS.md'), 'OLD BASELINE\n');
+    await writeFile(join(target, '.hot-start-gh/baseline/AGENTS.md'), 'OLD BASELINE\n');
 
     const result = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
     assert.equal(result.conflicts.length, 1);
@@ -103,7 +103,7 @@ test('a managed file that disappears is reported as missing', async () => {
 test('a file the layers no longer generate is reported as removed, never deleted', async () => {
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
-    const manifestPath = join(target, 'cold-start.json');
+    const manifestPath = join(target, 'hot-start-gh.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     manifest.managed['obsolete.md'] = 'a'.repeat(64);
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
@@ -122,7 +122,7 @@ test('the CLI exits 2 when a conflict is pending, and 0 when the tree is clean',
     assert.equal(clean.status, 0, clean.stderr);
 
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
-    await writeFile(join(target, '.cold-start/baseline/AGENTS.md'), 'OLD BASELINE\n');
+    await writeFile(join(target, '.hot-start-gh/baseline/AGENTS.md'), 'OLD BASELINE\n');
     const conflicted = bin(target, ['--check']);
     assert.equal(conflicted.status, 2, conflicted.stdout);
 
@@ -135,7 +135,7 @@ test('a missing baseline is recreated from the local file when it was never edit
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
     const { rm } = await import('node:fs/promises');
-    await rm(join(target, '.cold-start/baseline/skills/README.md'));
+    await rm(join(target, '.hot-start-gh/baseline/skills/README.md'));
 
     const dry = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
     const action = dry.actions.find((entry) => entry.path === 'skills/README.md');
@@ -144,7 +144,7 @@ test('a missing baseline is recreated from the local file when it was never edit
 
     await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
     assert.equal(
-      await readText(target, '.cold-start/baseline/skills/README.md'),
+      await readText(target, '.hot-start-gh/baseline/skills/README.md'),
       await readText(target, 'skills/README.md'),
       '--apply restores the baseline so the file can be compared again',
     );
@@ -157,7 +157,7 @@ test('a missing baseline next to a local edit is a conflict, never a silent over
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
     const { rm } = await import('node:fs/promises');
-    await rm(join(target, '.cold-start/baseline/AGENTS.md'));
+    await rm(join(target, '.hot-start-gh/baseline/AGENTS.md'));
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
 
     const result = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
@@ -169,12 +169,12 @@ test('a missing baseline next to a local edit is a conflict, never a silent over
 test('a kept local edit is not recorded as if the user had never touched it', async () => {
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
-    const before = JSON.parse(await readFile(join(target, 'cold-start.json'), 'utf8')).managed['AGENTS.md'];
+    const before = JSON.parse(await readFile(join(target, 'hot-start-gh.json'), 'utf8')).managed['AGENTS.md'];
     await writeFile(join(target, 'AGENTS.md'), 'EDITED LOCALLY\n');
 
     await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
 
-    const after = JSON.parse(await readFile(join(target, 'cold-start.json'), 'utf8')).managed['AGENTS.md'];
+    const after = JSON.parse(await readFile(join(target, 'hot-start-gh.json'), 'utf8')).managed['AGENTS.md'];
     assert.equal(after, before, 'the record must keep describing what the tool wrote, not the local edit');
 
     const again = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
@@ -185,7 +185,7 @@ test('a kept local edit is not recorded as if the user had never touched it', as
 test('a file the project owns but the tool never managed never fails the gate', async () => {
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
-    const manifestPath = join(target, 'cold-start.json');
+    const manifestPath = join(target, 'hot-start-gh.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     delete manifest.managed['docs/index.md'];
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
@@ -201,7 +201,7 @@ test('a removed file stops being reported once the project deletes it', async ()
   await withTempDir(async (dir) => {
     const target = await scaffold(dir);
     const { rm } = await import('node:fs/promises');
-    const manifestPath = join(target, 'cold-start.json');
+    const manifestPath = join(target, 'hot-start-gh.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     manifest.managed['obsolete.md'] = 'a'.repeat(64);
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
@@ -225,7 +225,7 @@ test('a newer base version with unchanged files is recorded, not silently ignore
     const older = await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: '0.9.9', out: silent });
     assert.equal(older.pending.length, 0);
 
-    const manifest = JSON.parse(await readFile(join(target, 'cold-start.json'), 'utf8'));
+    const manifest = JSON.parse(await readFile(join(target, 'hot-start-gh.json'), 'utf8'));
     assert.equal(manifest.baseVersion, '0.9.9', 'the manifest says which version produced the baseline');
     const clean = await runUpgrade({ args: [target], flags: {}, baseVersion: '0.9.9', out: silent });
     assert.deepEqual(clean.pending, []);
