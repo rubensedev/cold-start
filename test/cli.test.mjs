@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { listEntries, readIfExists } from '../src/fs.mjs';
 import { withTempDir } from './helpers.mjs';
 
-const BIN = fileURLToPath(new URL('../bin/deving-base.mjs', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/cold-start.mjs', import.meta.url));
 
 function cli(args) {
   return spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8' });
