@@ -105,6 +105,14 @@ export const QUESTIONS = [
     default: true,
   })),
   {
+    id: 'requireIssueReference',
+    flag: 'require-issue',
+    type: 'confirm',
+    prompt: 'Require the issue reference in every commit subject',
+    default: true,
+    when: (answers) => answers.layers?.hooks === true,
+  },
+  {
     id: 'projectTitle',
     flag: 'project-title',
     type: 'text',

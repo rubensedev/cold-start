@@ -8,6 +8,13 @@ import { readFileSync } from 'node:fs';
 const TYPES = ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert'];
 const MAX_SUBJECT = 100;
 
+// A commit that belongs to an issue names it in the subject, so the reference
+// survives a squash, a rebase and a copy-paste. `[no-issue]` is the explicit
+// way out for the commits that belong to no issue at all.
+const REQUIRE_ISSUE = '{{requireIssueReference}}' === 'true';
+const ISSUE_REFERENCE = /\(#\d+\)$/;
+const NO_ISSUE = /\[no-issue\]$/;
+
 const PATTERN = new RegExp(
   `^(?:${TYPES.join('|')})(?:\\([a-z0-9][a-z0-9._/-]*\\))?!?: [^\\n]+$`,
 );
@@ -39,8 +46,16 @@ export function validate(message) {
     if (subject.length > MAX_SUBJECT) {
       problems.push(`the subject is ${subject.length} characters; the limit is ${MAX_SUBJECT}`);
     }
-    if (subject.trim().endsWith('.')) {
+    // Check the sentence, not the reference appended to it, so a stray period
+    // before `(#32)` is caught too.
+    const sentence = subject.trim().replace(ISSUE_REFERENCE, '').replace(NO_ISSUE, '').trim();
+    if (sentence.endsWith('.')) {
       problems.push('the subject must not end with a period');
+    }
+    if (REQUIRE_ISSUE && !ISSUE_REFERENCE.test(subject.trim()) && !NO_ISSUE.test(subject.trim())) {
+      problems.push(
+        'the subject must end with the issue it belongs to, "type(scope): do the thing (#32)", or with [no-issue] when it belongs to none',
+      );
     }
     if (/^[A-Z]/.test(subject) && !/^[A-Z]{2,}/.test(subject)) {
       problems.push('the subject should start in lowercase unless it begins with an acronym');
