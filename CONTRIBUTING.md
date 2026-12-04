@@ -1,4 +1,4 @@
-# Contributing to deving-base
+# Contributing to cold-start
 
 
 

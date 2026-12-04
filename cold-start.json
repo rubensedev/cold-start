@@ -2,7 +2,7 @@
   "baseVersion": "0.2.0",
   "generatedAt": "2026-12-02T10:34:41.668Z",
   "answers": {
-    "name": "deving-base",
+    "name": "cold-start",
     "layers": {
       "docs": true,
       "agents": true,
@@ -22,7 +22,7 @@
     "testCommand": "npm test",
     "lintCommand": "",
     "buildCommand": "",
-    "projectTitle": "deving-base",
+    "projectTitle": "cold-start",
     "layer:docs": true,
     "layer:agents": true,
     "layer:github": true,
@@ -45,8 +45,8 @@
     ".github/workflows/docs.yml": "fffdaafa19d8c5594b46255a9d1d2f87ec3d8a84e7020e783810ea4051f56fc9",
     ".github/workflows/release.yml": "38599315b8af5c25fb1bd5623a6c73f775009b21420909e68517749307ae5121",
     ".release-please-manifest.json": "b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
-    "AGENTS.md": "a3e095013e14fee781b61f7bc0245e4a2ac2426575827c10702fcfb26283ed9e",
-    "CONTRIBUTING.md": "1678839d7ad76872da93fdfde3f1a7a6d7b15991a4eab88be16284ca2a40e1d1",
+    "AGENTS.md": "7c4082e4737933c14d3bb470388cffdd4a88e0ffe33f04693abb59ee3975f473",
+    "CONTRIBUTING.md": "5251bf0461d0738ee42ffcfcb3243b76be2b6b9901f7171bd1208f84b3dc3b2a",
     "docs-check.config.json": "1a121b38fbed8d8c78299a4d343c526b0498921d6929a8bb26399446b1abea85",
     "docs/adr/0001-record-architecture-decisions.md": "ef2319efd99e4e348c15b6a3b861ea7e65412fd2bf25df6feec410c18aa634b7",
     "docs/index.md": "1ead21a436c303dcfe2a706e1205fd30169912ece5bd43524cc3ab476fa54c5b",
@@ -57,11 +57,11 @@
     "release-please-config.json": "8d62666a33b381dc3cef22171c482322ca7c02eaa057b907c83153d29887f571",
     "skills/README.md": "a46debf52153d9cf7377ed5a4b9dca9d8b7a2d9f558d39599161f179e911b7e5",
     "tasks/README.md": "eb0d933f6c69243afbee63a40d223a363e96b77fdf7d33f07144ff3ed74f542b",
-    "tasks/_template.md": "f295fb654bd5118b0c7b203a38c78f7a82277dde3785ff730e48c70c83fdb028",
+    "tasks/_template.md": "a48e2f15676db26ad5a30bc60f33446c40bf2222ca8fab610ced73fd12fa9823",
     "tools/apply-labels.mjs": "e64645d728aeb1c7a0a1b550dc963a16b04ef965e7f688fe61d747bfe76078a3",
     "tools/check-docs.mjs": "8bf14f7c49a97da56ae00539cd3371db67cd847140218bdcfb4f50e4c7763239",
     "tools/setup-hooks.mjs": "36d3b760b3443f04213f1e077b5ead85bd8ea9ef9180cc69070766881475881f",
-    "tools/setup-project.mjs": "b5c02b24a6569fcdc270fd1c80058483188272b52e3cfcbe68aee70e321b36af",
+    "tools/setup-project.mjs": "61c26cdbf8b881bd3f661349aed00698ea6cde0ae1cf8d9afc352b8b0b5a53c5",
     "tools/validate-commit-msg.mjs": "6be88a902b5f85b2c307240197aa091e2c2e87de6eb0a5bf7ad0b979231e322d"
   }
 }

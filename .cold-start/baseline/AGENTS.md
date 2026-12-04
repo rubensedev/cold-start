@@ -1,4 +1,4 @@
-# Working in deving-base
+# Working in cold-start
 
 This file is the entry point for anyone — human or agent — changing this repository. Read it once, then follow it.
 
