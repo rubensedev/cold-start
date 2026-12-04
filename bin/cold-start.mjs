@@ -12,16 +12,16 @@ import { PlanError } from '../src/plan.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-const HELP = `deving-base ${pkg.version}
+const HELP = `cold-start ${pkg.version}
 
 Generate a project base from a questionnaire, then keep it updatable.
 
 Usage
-  deving-base new [dir] [options]        scaffold a new project
-  deving-base configure [dir] [options]  adopt an existing project
-  deving-base upgrade [dir] [options]    bring a generated project up to date
-  deving-base help | --help | -h
-  deving-base version | -v
+  cold-start new [dir] [options]        scaffold a new project
+  cold-start configure [dir] [options]  adopt an existing project
+  cold-start upgrade [dir] [options]    bring a generated project up to date
+  cold-start help | --help | -h
+  cold-start version | -v
 
 Answers
   --name <value>                --description <value>

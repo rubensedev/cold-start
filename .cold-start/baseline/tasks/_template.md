@@ -1,4 +1,4 @@
-# deving-base — feature name
+# cold-start — feature name
 
 Branch `<branch>` from `<base branch>`.
 

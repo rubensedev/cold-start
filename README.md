@@ -1,4 +1,4 @@
-# deving-base
+# cold-start
 
 Every new project starts by rebuilding the same invisible infrastructure. This package ends that.
 
@@ -9,10 +9,10 @@ Framework-agnostic: nothing here assumes a language, a test runner or a framewor
 ## Install
 
 ```bash
-npx deving-base new my-project
+npx @rubensedev/cold-start new my-project
 ```
 
-> `deving-base` is taken on npm by an unrelated package, so the published name is `deving-base`. The repository, the manifest (`deving-base.json`) and the CLI keep the short name.
+> The unscoped name `cold-start` is already taken on npm by an unrelated package (`0.0.2`), so the published name is scoped: `@rubensedev/cold-start`. The repository, the manifest (`cold-start.json`) and the CLI keep the short name.
 
 Requires Node 20 or newer. `gh` is optional and only needed by the two GitHub setup scripts. Git is optional for scaffolding.
 
@@ -23,10 +23,10 @@ Requires Node 20 or newer. `gh` is optional and only needed by the two GitHub se
 Scaffold a new project. Asks the questionnaire when run in a terminal; every answer also has a flag, and `--config <file>` takes a JSON file so a scaffold is reproducible.
 
 ```bash
-deving-base new my-project --yes                       # every default
-deving-base new my-project --config base.json          # reproducible
-deving-base new my-project --no-layer-project --license none
-deving-base new my-project --print                     # list files, write nothing
+cold-start new my-project --yes                       # every default
+cold-start new my-project --config base.json          # reproducible
+cold-start new my-project --no-layer-project --license none
+cold-start new my-project --print                     # list files, write nothing
 ```
 
 It refuses to write into a directory that already has files unless you pass `--force`. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
@@ -36,7 +36,7 @@ It refuses to write into a directory that already has files unless you pass `--f
 Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on.
 
 ```bash
-deving-base configure . --yes
+cold-start configure . --yes
 ```
 
 ### `upgrade [dir]`
@@ -54,12 +54,12 @@ Bring a generated project to the installed base version. Three-way comparison pe
 Dry run is the default. Nothing is written without `--apply`.
 
 ```bash
-deving-base upgrade            # dry run, exit 2 when conflicts exist
-deving-base upgrade --apply    # write the safe changes
-deving-base upgrade --check    # CI gate: exit 2 when anything is pending
+cold-start upgrade            # dry run, exit 2 when conflicts exist
+cold-start upgrade --apply    # write the safe changes
+cold-start upgrade --check    # CI gate: exit 2 when anything is pending
 ```
 
-How the comparison works: the generated project carries `deving-base.json` — the base version, the answers, and a sha256 of every managed file — plus `.deving-base/baseline/`, the exact content that was generated. Commit both. The baseline copy answers "what did the tool write?"; the hash answers the same question even when that copy is missing, which is why a damaged baseline is repaired instead of leaving the file permanently unreviewable.
+How the comparison works: the generated project carries `cold-start.json` — the base version, the answers, and a sha256 of every managed file — plus `.cold-start/baseline/`, the exact content that was generated. Commit both. The baseline copy answers "what did the tool write?"; the hash answers the same question even when that copy is missing, which is why a damaged baseline is repaired instead of leaving the file permanently unreviewable.
 
 ## What it generates
 
@@ -84,7 +84,7 @@ Each layer is optional. Turning one off stops generating its files: `upgrade` re
 
 ## Name, versioning and publication
 
-The published package is `deving-base`. Releases follow Semantic Versioning: `0.x` until an external project depends on the base, `1.0.0` at the first release worth pinning. The changelog is generated, never hand-written, and annotated tags carry `vX.Y.Z`.
+The published package is `@rubensedev/cold-start`. Releases follow Semantic Versioning: `0.x` until an external project depends on the base, `1.0.0` at the first release worth pinning. The changelog is generated, never hand-written, and annotated tags carry `vX.Y.Z`.
 
 ## Development
 
