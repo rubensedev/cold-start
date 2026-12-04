@@ -83,6 +83,7 @@ test('every question changes at least one generated file', () => {
     lintCommand: 'make lint',
     buildCommand: 'make build',
     projectTitle: 'Another title',
+    requireIssueReference: false,
   };
 
   const base = plan();

@@ -16,6 +16,16 @@ const FIELDS = [
 
 const DEFAULT_TITLE = 'hot-start-gh';
 
+// On Windows the arguments are joined into one command line, so an argument
+// carrying a space — a label description, a project title — arrives as several
+// arguments and `gh` answers with its usage text instead of doing the work.
+const NEEDS_QUOTING = /[\s"]/;
+
+function windowsSafe(args) {
+  if (process.platform !== 'win32') return args;
+  return args.map((arg) => (NEEDS_QUOTING.test(String(arg)) ? `"${String(arg).replace(/"/g, '\\"')}"` : arg));
+}
+
 function parseArgs(argv) {
   const options = { title: DEFAULT_TITLE, owner: null };
   for (let index = 0; index < argv.length; index += 1) {
@@ -42,7 +52,7 @@ function parseArgs(argv) {
 }
 
 function gh(args) {
-  const result = spawnSync('gh', args, { encoding: 'utf8', shell: process.platform === 'win32' });
+  const result = spawnSync('gh', windowsSafe(args), { encoding: 'utf8', shell: process.platform === 'win32' });
   const stdout = (result.stdout || '').trim();
   const stderr = (result.stderr || '').trim();
   return { ok: !result.error && result.status === 0, code: result.status, stdout, stderr, error: result.error };
