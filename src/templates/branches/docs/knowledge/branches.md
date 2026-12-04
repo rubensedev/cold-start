@@ -50,3 +50,11 @@ What the protection says, and why:
 - **Admins are not exempt.** Protection you can ignore is documentation, not a
   control — but a repository owner can still lift it deliberately, which is the
   difference between a guardrail and a trap.
+
+## When the two cleanups meet
+
+`gh pr merge --delete-branch` also deletes the local copy after merging. If the
+hook got there first, gh reports `branch '...' not found` and exits non-zero
+while the merge has already landed. Nothing is wrong: the hook was faster. Use
+`gh pr merge` without the flag and let the hook own the local side, or keep the
+flag and read that message as success.
