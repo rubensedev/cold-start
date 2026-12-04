@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lint before committing. Skipped when the project has no lint command.
+{{lintBlock}}

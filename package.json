@@ -1,0 +1,47 @@
+{
+  "name": "deving-base",
+  "version": "0.2.0",
+  "description": "A guided, versioned base for new projects: documentation system, GitHub layer, CI, git hooks, releases and agent conventions, generated from a questionnaire.",
+  "type": "module",
+  "bin": {
+    "deving-base": "bin/deving-base.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "check:docs": "node tools/check-docs.mjs",
+    "check": "npm run test && npm run check:docs",
+    "prepublishOnly": "npm run check"
+  },
+  "keywords": [
+    "scaffold",
+    "starter",
+    "template",
+    "cli",
+    "conventions",
+    "documentation",
+    "release",
+    "triage"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rubensedev/project-base.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rubensedev/project-base/issues"
+  },
+  "homepage": "https://github.com/rubensedev/project-base#readme"
+}
