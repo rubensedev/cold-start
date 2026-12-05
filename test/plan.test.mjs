@@ -322,6 +322,17 @@ test('the agents layer does not ship a parallel work-tracking convention', () =>
   }
 });
 
+test('the pull request template carries type as a label, not body checkboxes', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const template = generated.files.get('.github/PULL_REQUEST_TEMPLATE.md');
+  assert.ok(template, 'the github layer ships a pull request template');
+  assert.equal(/## Type/.test(template), false, 'no Type section in the body');
+  assert.equal(/- \[ \] `type:/.test(template), false, 'no type checkboxes in the body');
+  assert.match(template, /type:\*/, 'reminds authors to apply a type label');
+  const contributing = generated.files.get('CONTRIBUTING.md');
+  assert.match(contributing, /label, not in the body/, 'CONTRIBUTING points type at the label');
+});
+
 test('both workflows pin the same Node version, from one source', () => {
   const built = plan();
   const checks = built.files.get('.github/workflows/checks.yml');
