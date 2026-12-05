@@ -3,17 +3,7 @@
 Closes #
 
 > A pull request is only accepted when the linked issue carries `status:approved`.
-
-## Type
-
-Exactly one:
-
-- [ ] `type:feature`
-- [ ] `type:bug`
-- [ ] `type:docs`
-- [ ] `type:refactor`
-- [ ] `type:chore`
-- [ ] `type:breaking-change`
+> Apply exactly one `type:*` label on the pull request; do not put type in the body.
 
 ## Summary
 

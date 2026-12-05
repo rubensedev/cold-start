@@ -61,7 +61,7 @@ expected shape instead of failing silently.
 
 ## Pull requests
 
-Use the pull request template. It asks for the linked issue, the single `type:*` label, a summary grounded in the diff, and a test plan with the commands you actually ran.
+Use the pull request template. It asks for the linked issue, a summary grounded in the diff, and a test plan with the commands you actually ran. Put the single `type:*` on the pull request as a label, not in the body.
 
 Keep pull requests reviewable. Around 400 changed lines is the point where review quality drops; past it, split the work or explain why it cannot be split.
 
