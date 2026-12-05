@@ -5,6 +5,20 @@ import { resolveDefaults } from '../src/questions.mjs';
 
 const plan = (overrides = {}) => buildPlan(resolveDefaults({ name: 'demo', ...overrides }), { baseVersion: '0.2.0' });
 
+test('intake never puts a second status on an issue that already has one', () => {
+  const workflow = plan().files.get('.github/workflows/triage.yml');
+  assert.match(workflow, /select\(startswith\("status:"\)\)/, 'it reads the status labels the issue already carries');
+  assert.match(workflow, /if \[ -n "\$STATUS" \]; then/, 'a present status stops the labelling');
+  assert.equal(/unless it already carries a status/.test(workflow), true, 'the step says what it does');
+});
+
+test('approving clears every other status label, not only needs-triage', () => {
+  const tool = plan().files.get('tools/approve-issue.mjs');
+  assert.match(tool, /name\.startsWith\('status:'\) && name !== APPROVED/, 'every conflicting status is collected');
+  assert.match(tool, /--remove-label/, 'and removed in the same edit');
+  assert.equal(/labels\.includes\(NEEDS_TRIAGE\) \?/.test(tool), false, 'the needs-triage-only removal is gone');
+});
+
 test('the board is wired into intake only when a board exists', () => {
   const workflow = plan().files.get('.github/workflows/triage.yml');
   assert.match(workflow, /gh project item-add/, 'a new issue is added to the board');
