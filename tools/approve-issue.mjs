@@ -139,13 +139,18 @@ function main() {
     if (options.priority) add.push(`priority:${options.priority}`);
     if (options.impact) add.push(`impact:${options.impact}`);
 
+    // One status at a time: approving clears every other status label, not only
+    // `needs-triage`. Leaving one behind puts the issue in two states at once,
+    // and no reader can tell which one is current.
+    const otherStatuses = labels.filter((name) => name.startsWith('status:') && name !== APPROVED);
+
     const edit = gh([
       'issue',
       'edit',
       issue,
       '--add-label',
       add.join(','),
-      ...(labels.includes(NEEDS_TRIAGE) ? ['--remove-label', NEEDS_TRIAGE] : []),
+      ...(otherStatuses.length > 0 ? ['--remove-label', otherStatuses.join(',')] : []),
     ]);
     if (!edit.ok) {
       process.stderr.write(`cannot approve #${issue}: ${edit.stderr || edit.error}\n`);
