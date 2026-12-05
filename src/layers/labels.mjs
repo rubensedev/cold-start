@@ -5,7 +5,12 @@ const template = (path) => readFileSync(new URL(`../templates/labels/${path}`, i
 
 function projectBlock(answers) {
   if (answers.layers?.project !== true) return '';
-  const title = answers.projectTitle ?? `${answers.name} triage`;
+  // A YAML single-quoted scalar escapes a quote by doubling it, and a newline
+  // would end the scalar. The title is free text, so it is made safe here: a
+  // title with an apostrophe used to produce a workflow that cannot parse.
+  const title = String(answers.projectTitle ?? `${answers.name} triage`)
+    .replace(/\r?\n/g, ' ')
+    .replace(/'/g, "''");
   // Built line by line: a template literal here would try to interpolate the
   // GitHub expression `${{ ... }}`, which is why the generated file is not
   // written as one.
