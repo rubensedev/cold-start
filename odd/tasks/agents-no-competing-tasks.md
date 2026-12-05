@@ -14,12 +14,12 @@ Branch `fix/agents-no-competing-tasks` from `develop`. Delivery: `single-pr`. Ru
 
 ## Tasks
 
-- **T1** — Stop generating `tasks/*` from `src/layers/agents.mjs`; delete `src/templates/agents/tasks/`. (S1) · route: inline · status: done · commit: pending
-- **T2** — Rewrite en/es `AGENTS.md` templates: remove competing Multi-step / Trabajo de varios pasos section; add non-competing Gentle AI note. (S4) · route: inline · status: done · commit: pending
-- **T3** — Update README agents row + non-goals; questionnaire layer prompt. (S5, S1) · route: inline · status: done · commit: pending
-- **T4** — Dogfood root `AGENTS.md`, drop managed `tasks/README.md` + `_template.md` + baselines, refresh `hot-start-gh.json`; keep historical `tasks/*.md` and root `agent-handoff-open-work.md`. (S3, S6) · route: inline · status: done · commit: pending
-- **T5** — Add/adjust tests; run `npm test` and `node tools/check-docs.mjs`. (S7) · route: inline · status: done · evidence: `npm test` 149 pass; `node tools/check-docs.mjs` ok
-- **T6** — Commit work unit(s), push, open PR linked to #45. (S2, S3) · route: inline · status: pending
+- **T1** — Stop generating `tasks/*` from `src/layers/agents.mjs`; delete `src/templates/agents/tasks/`. (S1) · route: inline · status: done · commit: b280ffe
+- **T2** — Rewrite en/es `AGENTS.md` templates: remove competing Multi-step / Trabajo de varios pasos section; add non-competing Gentle AI note. (S4) · route: inline · status: done · commit: b280ffe
+- **T3** — Update README agents row + non-goals; questionnaire layer prompt. (S5, S1) · route: inline · status: done · commit: b280ffe
+- **T4** — Dogfood root `AGENTS.md`, drop managed `tasks/README.md` + `_template.md` + baselines, refresh `hot-start-gh.json`; keep historical `tasks/*.md` and root `agent-handoff-open-work.md`. (S3, S6) · route: inline · status: done · commit: b280ffe
+- **T5** — Add/adjust tests; run `npm test` and `node tools/check-docs.mjs`. (S7) · route: inline · status: done · evidence: `npm test` 149 pass; `node tools/check-docs.mjs` ok · commit: b280ffe
+- **T6** — Commit work unit(s), push, open PR linked to #45. (S2, S3) · route: inline · status: in-progress
 
 ## Log
 
