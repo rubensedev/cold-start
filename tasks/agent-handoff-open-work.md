@@ -138,6 +138,14 @@ gh run list --branch feat/autolink-references --limit 10
 gh run view <id> --log-failed
 ```
 
+## Live delivery status (PR #44)
+
+- PR: https://github.com/rubensedev/hot-start-gh/pull/44
+- Base: `develop` · Head: `feat/autolink-references`
+- Actions observed: `checks` **SUCCESS**, `documentation` **SUCCESS** (runs 47503116060 / 47503115987)
+- Merge: **blocked by human request** — do not merge until the human says so
+- Issue #28 remains OPEN until merge closes it
+
 ## Log
 
 - **L1** (verbatim human): «Vuelve a intentarlo hasta terminar este bloque, en el próximo pr, créalo pero para» — later clarified as PR normal to `develop`, **do not merge**, stop with a report of done/remaining, diagnose pipelines, and create a complete MD for AI agents.
