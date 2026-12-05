@@ -4,12 +4,12 @@ name: triage
 # the form declares them. An issue opened from the command line, from an agent or
 # from the API arrives bare: none of those paths read the form.
 #
-# On open this marks the issue as awaiting triage and gives it the default
-# ranking, `priority:P2` and `impact:internal`, so nothing
-# has to invent a ranking at intake. On close it sets `status:done` and clears
-# every other `status:*`. On reopen it restores `status:needs-triage` and clears
-# `status:done`. It must never add `status:approved`: approval is the gate that
-# authorises work, and a gate that closes itself is not a gate.
+# On open this marks the issue as awaiting triage only. It does not stamp a
+# priority or impact: whoever opens the issue chooses the ranking the work
+# deserves. On close it sets `status:done` and clears every other `status:*`.
+# On reopen it restores `status:needs-triage` and clears `status:done`. It must
+# never add `status:approved`: approval is the gate that authorises work, and a
+# gate that closes itself is not a gate.
 
 on:
   issues:
@@ -36,7 +36,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: gh label create "status:needs-triage" --repo "$REPO" --color fbca04 --description "Awaiting triage" --force
 
-      - name: add the status and the default ranking, unless it already carries a status
+      - name: add status:needs-triage, unless it already carries a status
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -44,16 +44,14 @@ jobs:
         run: |
           # One status at a time. An issue that already carries one was triaged
           # by somebody, and labelling it again here would leave two
-          # incompatible states on the same issue.
+          # incompatible states on the same issue. Never stamp priority/impact
+          # here, and never `status:approved`.
           STATUS=$(gh issue view "$NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("status:"))] | join(",")')
           if [ -n "$STATUS" ]; then
             echo "already carries $STATUS; leaving it alone"
             exit 0
           fi
-          # The ranking is only the intake value: a maintainer assigns the
-          # priority the issue deserves during triage. Never `status:approved`.
-          gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage" \
-            --add-label "priority:P2" --add-label "impact:internal"
+          gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
 
       - name: add the issue to the board
         if: env.PROJECT_TOKEN != ''

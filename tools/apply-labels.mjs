@@ -40,8 +40,8 @@ const IMPACT_COLORS = ['5319e7', 'bfd4f2'];
 const UNDESCRIBED = 'Configured for this repository';
 
 /**
- * One label per level. The configured default says so on its own label, so the
- * intake value is readable in the issue list instead of inferred from a form.
+ * One label per level. The configured suggestion is marked on its description
+ * only — intake does not stamp that level onto new issues automatically.
  */
 function levelLabels(axis, levels, meanings, colors, isDefault) {
   return levels.map((level, index) => {
@@ -49,7 +49,7 @@ function levelLabels(axis, levels, meanings, colors, isDefault) {
     return {
       name: `${axis}:${level}`,
       color: colors[index % colors.length],
-      description: isDefault(level) ? `${meaning} — the default for a new issue` : meaning,
+      description: isDefault(level) ? `${meaning} — a common choice when ranking` : meaning,
     };
   });
 }

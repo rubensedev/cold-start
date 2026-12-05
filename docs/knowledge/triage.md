@@ -43,11 +43,13 @@ Every issue carries four facts: what kind of work it is, whether it may be start
 
 `size:exception` marks a pull request approved to exceed the review budget. Maintainer-only.
 
-## Defaults
+## Choosing priority and impact
 
-A new issue arrives ranked `priority:P2` and `impact:internal`, because that is what the intake files declare. The forms set it, and the `triage` workflow sets it on an issue opened without a form, so nobody has to invent a ranking before they can think about the work.
+The repository ships a priority and impact vocabulary (see the tables above). Those labels **exist** so triage has one shared language; they are **not** stamped onto every new issue.
 
-That is the intake value, not the triage decision: the maintainer still assigns the priority each issue actually deserves, and moves or removes the default as the evidence warrants. The default ranks the issue and does nothing else — it never authorises work, because only `status:approved` does, and nothing applies that automatically.
+Whoever opens the issue — a person, or an agent — chooses the `priority:*` and `impact:*` that issue deserves. Forms and the `triage` workflow only ensure `type:*` (from the form) and `status:needs-triage`. A maintainer may change the ranking later. Ranking never authorises work: only `status:approved` does.
+
+During setup, the scaffold asks which priority and impact levels to create, and which level is marked as a common suggestion on its label description (`priority:P2`, `impact:internal`). That suggestion is documentation on the label, not an automatic intake stamp.
 
 ## Ranking
 
@@ -89,7 +91,7 @@ time:
 
 ```bash
 gh issue edit 42 --add-label status:approved --remove-label status:needs-triage \
-  --add-label priority:P2 --add-label impact:internal
+  --add-label priority:P1 --add-label impact:user-facing
 ```
 
 Reopen does **not** restore a previous `status:approved`. Close cleared the open
