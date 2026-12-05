@@ -1,6 +1,6 @@
 name: Bug Report
 description: Report a defect with enough evidence to triage it
-labels: ['type:bug', 'status:needs-triage', 'priority:P2', 'impact:internal']
+labels: ['type:bug', 'status:needs-triage']
 
 body:
   - type: markdown
@@ -8,8 +8,8 @@ body:
       value: |
         ## How this works
 
-        1. **Submit** this bug report. It gets `type:bug`, `status:needs-triage`, `priority:P2` and `impact:internal` automatically.
-        2. A **maintainer triages** it and adds `status:approved`, or closes it as invalid, duplicate or blocked.
+        1. **Submit** this bug report. It gets `type:bug` and `status:needs-triage` automatically. Priority and impact are chosen for this issue — not stamped from a default.
+        2. A **maintainer triages** it, adjusts ranking if needed, and adds `status:approved`, or closes it as invalid, duplicate or blocked.
         3. **Only then** does a fix start. A pull request whose linked issue is not approved is rejected.
 
   - type: checkboxes

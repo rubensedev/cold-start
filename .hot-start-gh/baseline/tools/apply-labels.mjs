@@ -40,8 +40,8 @@ const IMPACT_COLORS = ['5319e7', 'bfd4f2'];
 const UNDESCRIBED = 'Configured for this repository';
 
 /**
- * One label per level. The configured default says so on its own label, so the
- * intake value is readable in the issue list instead of inferred from a form.
+ * One label per level. The configured suggestion is marked on its description
+ * only — intake does not stamp that level onto new issues automatically.
  */
 function levelLabels(axis, levels, meanings, colors, isDefault) {
   return levels.map((level, index) => {
@@ -49,7 +49,7 @@ function levelLabels(axis, levels, meanings, colors, isDefault) {
     return {
       name: `${axis}:${level}`,
       color: colors[index % colors.length],
-      description: isDefault(level) ? `${meaning} — the default for a new issue` : meaning,
+      description: isDefault(level) ? `${meaning} — a common choice when ranking` : meaning,
     };
   });
 }
@@ -65,6 +65,7 @@ const LABELS = [
   { name: 'status:in-review', color: '0052cc', description: 'Under active triage or discussion' },
   { name: 'status:approved', color: '0e8a16', description: 'Approved: a pull request may reference it' },
   { name: 'status:blocked', color: 'd93f0b', description: 'Waiting on a dependency or a decision' },
+  { name: 'status:done', color: '6a737d', description: 'Closed: finished or declined' },
   ...levelLabels('priority', PRIORITY_LEVELS, PRIORITY_MEANINGS, PRIORITY_COLORS, (level) => level === DEFAULT_PRIORITY),
   ...levelLabels('impact', IMPACT_LEVELS, IMPACT_MEANINGS, IMPACT_COLORS, (level) => level === DEFAULT_IMPACT),
   { name: 'size:exception', color: 'e99695', description: 'Approved to exceed the review budget (maintainer only)' },

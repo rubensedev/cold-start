@@ -287,11 +287,20 @@ test('the labels layer marks every new issue as awaiting triage, and never appro
   // grep above would still pass in both cases.
   // Line endings are whatever the template was checked out with, so these
   // assertions tolerate CRLF: the same file may be generated on either platform.
-  assert.match(workflow, /on:\r?\n {2}issues:\r?\n {4}types: \[opened\]/, 'it is triggered by a newly opened issue');
+  assert.match(
+    workflow,
+    /on:\r?\n {2}issues:\r?\n {4}types: \[opened, closed, reopened\]/,
+    'it is triggered by open, close and reopen',
+  );
   assert.match(workflow, /permissions:\r?\n {2}issues: write/, 'it may edit the issue it is marking');
   assert.match(workflow, /\$\{\{ secrets\.GITHUB_TOKEN \}\}/, 'the token expression survived rendering untouched');
   assert.match(workflow, /\$\{\{ github\.event\.issue\.number \}\}/, 'the issue expression survived rendering untouched');
   assert.match(workflow, /gh label create "status:needs-triage"/, 'the label is created when the repository lacks it');
+  assert.match(workflow, /github\.event\.action == 'opened'/, 'intake runs only on open');
+  assert.match(workflow, /github\.event\.action == 'closed'/, 'close sets status:done');
+  assert.match(workflow, /github\.event\.action == 'reopened'/, 'reopen restores needs-triage');
+  assert.match(workflow, /add-label "status:done"/, 'a closed issue receives status:done');
+  assert.match(workflow, /gh label create "status:done"/, 'status:done is created when the repository lacks it');
 
   const withoutLabels = buildPlan(resolveDefaults({ name: 'demo', layers: { labels: false } }), { baseVersion: '0.2.0' });
   assert.equal(withoutLabels.files.has('.github/workflows/triage.yml'), false, 'no taxonomy, no intake automation');
@@ -394,8 +403,8 @@ test('apply-labels builds the taxonomy from the configured levels and removes th
     assert.match(args[4], /^[0-9a-f]{6}$/, `${args[2]} has a hex colour`);
   }
   assert.ok(
-    creates.some((args) => args[6].includes('default for a new issue') && args[2] === 'priority:normal'),
-    'the configured default says so on its own label',
+    creates.some((args) => args[6].includes('a common choice when ranking') && args[2] === 'priority:normal'),
+    'the configured suggestion is marked on its own label',
   );
 
   const deletes = calls.filter((args) => args[0] === 'label' && args[1] === 'delete');
@@ -485,20 +494,21 @@ test('setup-project reports a field whose options drifted instead of rewriting i
   );
 });
 
-test('intake uses the configured default ranking, and never approves the issue it opens', () => {
+test('intake marks needs-triage only, and never stamps ranking or approval', () => {
   const generated = plan({ defaultPriority: 'P1', defaultImpact: 'user-facing' });
   const workflow = generated.files.get('.github/workflows/triage.yml');
+  const opened = workflow.split("github.event.action == 'opened'")[1]?.split("github.event.action == 'closed'")[0] ?? '';
 
   // A shell command may wrap with a trailing backslash: join it before reading.
-  const edits = workflow.replace(/\\\r?\n\s*/g, ' ').split('\n').filter((line) => /gh issue edit/.test(line));
-  assert.equal(edits.length, 1, 'exactly one step edits the new issue');
-  for (const label of ['status:needs-triage', 'priority:P1', 'impact:user-facing']) {
-    assert.ok(edits[0].includes(`--add-label "${label}"`), `an issue opened without a form receives ${label}`);
-  }
+  const edits = opened.replace(/\\\r?\n\s*/g, ' ').split('\n').filter((line) => /gh issue edit/.test(line));
+  assert.equal(edits.length, 1, 'exactly one open-path step edits the new issue');
+  assert.ok(edits[0].includes('--add-label "status:needs-triage"'), 'an issue opened without a form receives needs-triage');
+  assert.equal(edits[0].includes('priority:'), false, 'intake never stamps a priority');
+  assert.equal(edits[0].includes('impact:'), false, 'intake never stamps an impact');
   assert.equal(edits[0].includes('status:approved'), false, 'intake never approves the issue it opens');
 });
 
-test('the issue forms arrive with the configured default ranking', () => {
+test('the issue forms declare type and needs-triage only', () => {
   const generated = plan({ defaultPriority: 'P1', defaultImpact: 'user-facing' });
 
   for (const form of ['bug_report', 'feature_request']) {
@@ -506,13 +516,14 @@ test('the issue forms arrive with the configured default ranking', () => {
     assert.ok(text, `the ${form} form ships with the repository layer`);
     const declaration = text.split('\n').find((line) => line.startsWith('labels:'));
     assert.ok(declaration, `the ${form} form declares the labels it applies`);
-    assert.ok(declaration.includes("'priority:P1'"), `an issue opened through ${form} arrives ranked with the configured default priority`);
-    assert.ok(declaration.includes("'impact:user-facing'"), `an issue opened through ${form} arrives with the configured default impact`);
+    assert.ok(declaration.includes("'status:needs-triage'"), `an issue opened through ${form} awaits triage`);
+    assert.equal(declaration.includes('priority:'), false, `the ${form} form does not stamp a priority`);
+    assert.equal(declaration.includes('impact:'), false, `the ${form} form does not stamp an impact`);
     assert.equal(declaration.includes('status:approved'), false, `the ${form} form never approves`);
   }
 });
 
-test('the triage document renders its tables and its defaults from the configured levels', () => {
+test('the triage document renders its tables and explains ranking is chosen per issue', () => {
   const doc = plan({
     priorityLevels: 'urgent,normal,low',
     defaultPriority: 'normal',
@@ -531,11 +542,11 @@ test('the triage document renders its tables and its defaults from the configure
   assert.match(doc, /priority:urgent {2}> {2}priority:normal {2}> {2}priority:low/, 'the ranking follows the configured order');
   assert.match(doc, /`impact:customer` before `impact:internal`/, 'the tie-break follows the configured order');
 
-  assert.match(doc, /## Defaults/, 'the default ranking is written down, not implied');
-  assert.match(doc, /`priority:normal`/, 'the default priority is named');
-  assert.match(doc, /`impact:customer`/, 'the default impact is named');
-  assert.match(doc, /still assigns the priority/i, 'the default is intake, not the triage decision');
-  assert.match(doc, /never authorises work|does not authorise work/i, 'the default is not an approval');
+  assert.match(doc, /## Choosing priority and impact/, 'ranking policy is written down, not implied');
+  assert.match(doc, /not.*stamped onto every new issue|not stamped from a default/i, 'intake does not auto-rank');
+  assert.match(doc, /`priority:normal`/, 'the suggested priority is named');
+  assert.match(doc, /`impact:customer`/, 'the suggested impact is named');
+  assert.match(doc, /never authorises work|Ranking never authorises work/i, 'ranking is not an approval');
 });
 
 test('a board without the labels layer still ships a usable taxonomy, as it always did', () => {
