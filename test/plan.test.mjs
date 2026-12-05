@@ -196,3 +196,15 @@ test('the labels layer ships an approval tool that cannot run without the order 
   const agents = generated.files.get('AGENTS.md');
   assert.match(agents, /status:needs-triage/, 'the agent entry document states the default');
 });
+
+test('the release workflow pins the branch it releases, instead of following the default', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  assert.match(workflow, /target-branch: trunk/, 'the release pull request targets the release branch');
+  assert.match(workflow, /branches:\r?\n {6}- trunk/, 'and the workflow listens on that same branch');
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /target-branch/, 'the documentation explains why it is pinned');
+});
