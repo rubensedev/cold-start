@@ -154,7 +154,7 @@ test('apply-labels gives every label its colour, description and force flag', as
     // GitHub creates in every repository are deleted so only one remains.
     const creates = gh.calls.filter(({ args }) => args[1] === 'create');
     const deletes = gh.calls.filter(({ args }) => args[1] === 'delete');
-    assert.equal(creates.length, 17, 'the whole taxonomy is applied');
+    assert.equal(creates.length, 18, 'the whole taxonomy is applied');
     assert.equal(deletes.length, 9, 'the built-in labels are removed');
     assert.equal(creates.length + deletes.length, gh.calls.length, 'nothing else is asked of gh');
 
@@ -170,7 +170,8 @@ test('apply-labels gives every label its colour, description and force flag', as
       assert.equal(args[7], '--force', `${args[2]} updates instead of failing`);
       names.add(args[2]);
     }
-    assert.equal(names.size, 17, 'no label is applied twice');
+    assert.equal(names.size, 18, 'no label is applied twice');
+    assert.ok(names.has('status:done'), 'closed issues have a status label');
 
     for (const { args } of deletes) {
       assert.equal(args[0], 'label', `${args[2]} is a label operation`);
@@ -178,7 +179,7 @@ test('apply-labels gives every label its colour, description and force flag', as
       assert.match(args[2], /^[a-z][a-z ]*$/, `${args[2]} is a GitHub default, not a taxonomy label`);
     }
 
-    assert.match(out.text(), /labels: 17 applied, 0 failed/);
+    assert.match(out.text(), /labels: 18 applied, 0 failed/);
     assert.match(out.text(), /built-in labels: 9 removed, 0 already absent, 0 failed/);
   });
 });
@@ -193,10 +194,10 @@ test('apply-labels exits 1 when one label cannot be applied', async () => {
 
     assert.equal(code, 1);
     assert.match(err.text(), /failed: type:bug — HTTP 403/);
-    assert.match(out.text(), /labels: 16 applied, 1 failed/);
+    assert.match(out.text(), /labels: 17 applied, 1 failed/);
     assert.equal(
       gh.calls.filter(({ args }) => args[1] === 'create').length,
-      17,
+      18,
       'one failure does not stop the rest of the taxonomy',
     );
   });

@@ -21,6 +21,7 @@ Every issue carries four facts: what kind of work it is, whether it may be start
 | `status:in-review` | Under active triage or discussion |
 | `status:approved` | Safe to start, and a pull request may reference it |
 | `status:blocked` | Waiting on a dependency or a decision |
+| `status:done` | Closed: finished or declined |
 
 ## Priority
 
@@ -64,11 +65,18 @@ The taxonomy is applied with `node tools/apply-labels.mjs`, which is idempotent:
 
 ## Where the status comes from
 
-| Path the issue takes | Who sets `status:needs-triage` |
+| Path the issue takes | Who sets the status |
 | --- | --- |
-| Opened through an issue form | The form: it declares its own `labels:` |
-| Opened with `gh issue create`, from the API, or by an agent | The `triage` workflow, which marks every new issue |
-| Anything else | `gh issue edit <n> --add-label status:needs-triage` |
+| Opened through an issue form | The form: it declares `status:needs-triage` in its own `labels:` |
+| Opened with `gh issue create`, from the API, or by an agent | The `triage` workflow marks `status:needs-triage` |
+| Closed (merge keyword or by hand) | The `triage` workflow sets `status:done` and clears every other `status:*` |
+| Reopened | The `triage` workflow restores `status:needs-triage` and clears `status:done` |
+| Anything else that needs triage | `gh issue edit <n> --add-label status:needs-triage` |
+
+`type:`, `priority:` and `impact:` stay on the issue when it closes; only the
+status axis moves. The Project board field `Status → Done` is separate from the
+`status:done` label: the board reacts to the item being closed; the label is for
+issue-list filters.
 
 Nothing sets `status:approved` automatically, and nothing should: approval is the
 only thing that authorises work, and a gate that closes itself is not a gate. It
@@ -79,6 +87,10 @@ time:
 gh issue edit 42 --add-label status:approved --remove-label status:needs-triage \
   --add-label priority:{{defaultPriority}} --add-label impact:{{defaultImpact}}
 ```
+
+Reopen does **not** restore a previous `status:approved`. Close cleared the open
+status, so the issue returns to triage and needs a fresh approval before work
+may start again.
 
 To change how intake behaves, edit the `labels:` key in the issue form, or the
 `triage` workflow. Both are files in this repository precisely so that intake

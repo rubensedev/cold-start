@@ -287,11 +287,20 @@ test('the labels layer marks every new issue as awaiting triage, and never appro
   // grep above would still pass in both cases.
   // Line endings are whatever the template was checked out with, so these
   // assertions tolerate CRLF: the same file may be generated on either platform.
-  assert.match(workflow, /on:\r?\n {2}issues:\r?\n {4}types: \[opened\]/, 'it is triggered by a newly opened issue');
+  assert.match(
+    workflow,
+    /on:\r?\n {2}issues:\r?\n {4}types: \[opened, closed, reopened\]/,
+    'it is triggered by open, close and reopen',
+  );
   assert.match(workflow, /permissions:\r?\n {2}issues: write/, 'it may edit the issue it is marking');
   assert.match(workflow, /\$\{\{ secrets\.GITHUB_TOKEN \}\}/, 'the token expression survived rendering untouched');
   assert.match(workflow, /\$\{\{ github\.event\.issue\.number \}\}/, 'the issue expression survived rendering untouched');
   assert.match(workflow, /gh label create "status:needs-triage"/, 'the label is created when the repository lacks it');
+  assert.match(workflow, /github\.event\.action == 'opened'/, 'intake runs only on open');
+  assert.match(workflow, /github\.event\.action == 'closed'/, 'close sets status:done');
+  assert.match(workflow, /github\.event\.action == 'reopened'/, 'reopen restores needs-triage');
+  assert.match(workflow, /add-label "status:done"/, 'a closed issue receives status:done');
+  assert.match(workflow, /gh label create "status:done"/, 'status:done is created when the repository lacks it');
 
   const withoutLabels = buildPlan(resolveDefaults({ name: 'demo', layers: { labels: false } }), { baseVersion: '0.2.0' });
   assert.equal(withoutLabels.files.has('.github/workflows/triage.yml'), false, 'no taxonomy, no intake automation');
@@ -488,10 +497,11 @@ test('setup-project reports a field whose options drifted instead of rewriting i
 test('intake uses the configured default ranking, and never approves the issue it opens', () => {
   const generated = plan({ defaultPriority: 'P1', defaultImpact: 'user-facing' });
   const workflow = generated.files.get('.github/workflows/triage.yml');
+  const opened = workflow.split("github.event.action == 'opened'")[1]?.split("github.event.action == 'closed'")[0] ?? '';
 
   // A shell command may wrap with a trailing backslash: join it before reading.
-  const edits = workflow.replace(/\\\r?\n\s*/g, ' ').split('\n').filter((line) => /gh issue edit/.test(line));
-  assert.equal(edits.length, 1, 'exactly one step edits the new issue');
+  const edits = opened.replace(/\\\r?\n\s*/g, ' ').split('\n').filter((line) => /gh issue edit/.test(line));
+  assert.equal(edits.length, 1, 'exactly one open-path step edits the new issue');
   for (const label of ['status:needs-triage', 'priority:P1', 'impact:user-facing']) {
     assert.ok(edits[0].includes(`--add-label "${label}"`), `an issue opened without a form receives ${label}`);
   }

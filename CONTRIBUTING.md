@@ -27,7 +27,7 @@ The taxonomy is applied with `node tools/apply-labels.mjs`. See [docs/knowledge/
 | Axis | Labels |
 | --- | --- |
 | Type | `type:bug`, `type:feature`, `type:docs`, `type:refactor`, `type:chore`, `type:breaking-change` |
-| Status | `status:needs-triage`, `status:in-review`, `status:approved`, `status:blocked` |
+| Status | `status:needs-triage`, `status:in-review`, `status:approved`, `status:blocked`, `status:done` |
 | Priority | `priority:P0`, `priority:P1`, `priority:P2`, `priority:P3` |
 | Impact | `impact:user-facing`, `impact:internal` |
 | Size | `size:exception` |

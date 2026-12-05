@@ -4,15 +4,16 @@ name: triage
 # the form declares them. An issue opened from the command line, from an agent or
 # from the API arrives bare: none of those paths read the form.
 #
-# This marks every new issue as awaiting triage and gives it the default
+# On open this marks the issue as awaiting triage and gives it the default
 # ranking, `priority:P2` and `impact:internal`, so nothing
-# has to invent a ranking at intake. It does nothing else. It must never add
-# `status:approved`: approval is the gate that authorises work, and a gate that
-# closes itself is not a gate.
+# has to invent a ranking at intake. On close it sets `status:done` and clears
+# every other `status:*`. On reopen it restores `status:needs-triage` and clears
+# `status:done`. It must never add `status:approved`: approval is the gate that
+# authorises work, and a gate that closes itself is not a gate.
 
 on:
   issues:
-    types: [opened]
+    types: [opened, closed, reopened]
 
 permissions:
   issues: write
@@ -20,6 +21,7 @@ permissions:
 jobs:
   needs-triage:
     name: mark the issue as awaiting triage
+    if: github.event.action == 'opened'
     runs-on: ubuntu-latest
     env:
       # GITHUB_TOKEN cannot read or write a Projects v2 board: that needs the
@@ -68,3 +70,57 @@ jobs:
             exit 1
           fi
           gh project item-add "$NUMBER" --owner "$OWNER" --url "$URL"
+
+  mark-done:
+    name: set status:done when the issue closes
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: ensure the label exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh label create "status:done" --repo "$REPO" --color 6a737d --description "Closed: finished or declined" --force
+
+      - name: replace every open status with status:done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          # Closed issues keep type/priority/impact as history. Only status
+          # moves: one label, status:done, so filters like
+          # is:closed label:status:approved stay quiet.
+          OTHER=$(gh issue view "$NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("status:") and . != "status:done")] | join(",")')
+          if [ -n "$OTHER" ]; then
+            gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:done" --remove-label "$OTHER"
+          else
+            gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:done"
+          fi
+
+  restore-triage:
+    name: restore status:needs-triage when the issue reopens
+    if: github.event.action == 'reopened'
+    runs-on: ubuntu-latest
+    steps:
+      - name: ensure the label exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh label create "status:needs-triage" --repo "$REPO" --color fbca04 --description "Awaiting triage" --force
+
+      - name: replace status:done (and any other status) with status:needs-triage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          # Reopen starts triage again. The previous open status was cleared on
+          # close, so the documented restore is needs-triage — not a guessed
+          # prior approval.
+          OTHER=$(gh issue view "$NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("status:") and . != "status:needs-triage")] | join(",")')
+          if [ -n "$OTHER" ]; then
+            gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage" --remove-label "$OTHER"
+          else
+            gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
+          fi

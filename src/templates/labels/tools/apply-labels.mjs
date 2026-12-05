@@ -65,6 +65,7 @@ const LABELS = [
   { name: 'status:in-review', color: '0052cc', description: 'Under active triage or discussion' },
   { name: 'status:approved', color: '0e8a16', description: 'Approved: a pull request may reference it' },
   { name: 'status:blocked', color: 'd93f0b', description: 'Waiting on a dependency or a decision' },
+  { name: 'status:done', color: '6a737d', description: 'Closed: finished or declined' },
   ...levelLabels('priority', PRIORITY_LEVELS, PRIORITY_MEANINGS, PRIORITY_COLORS, (level) => level === DEFAULT_PRIORITY),
   ...levelLabels('impact', IMPACT_LEVELS, IMPACT_MEANINGS, IMPACT_COLORS, (level) => level === DEFAULT_IMPACT),
   { name: 'size:exception', color: 'e99695', description: 'Approved to exceed the review budget (maintainer only)' },

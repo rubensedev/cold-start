@@ -52,3 +52,30 @@ test('a title with an apostrophe or a newline cannot break the generated workflo
   const multiline = plan({ projectTitle: "Ana's\nboard" }).files.get('.github/workflows/triage.yml');
   assert.equal(multiline.includes('TITLE: \'Ana\'\'s board\''), true, 'the newline is flattened instead of ending the scalar');
 });
+
+test('closing an issue replaces every other status with status:done', () => {
+  const workflow = plan().files.get('.github/workflows/triage.yml');
+  const closed = workflow.split("github.event.action == 'closed'")[1] ?? '';
+  assert.match(closed, /select\(startswith\("status:"\) and \. != "status:done"\)/, 'every open status is collected');
+  assert.match(closed, /--add-label "status:done"/, 'status:done is applied');
+  assert.match(closed, /--remove-label "\$OTHER"/, 'the other statuses leave in the same edit');
+  assert.equal(/add-label "?status:approved/.test(closed), false, 'close never approves');
+});
+
+test('reopening an issue restores status:needs-triage and clears status:done', () => {
+  const workflow = plan().files.get('.github/workflows/triage.yml');
+  const reopened = workflow.split("github.event.action == 'reopened'")[1] ?? '';
+  assert.match(reopened, /select\(startswith\("status:"\) and \. != "status:needs-triage"\)/, 'status:done and any other status are collected');
+  assert.match(reopened, /--add-label "status:needs-triage"/, 'needs-triage is restored');
+  assert.match(reopened, /--remove-label "\$OTHER"/, 'status:done leaves in the same edit');
+  assert.equal(/add-label "?status:approved/.test(reopened), false, 'reopen never re-approves');
+});
+
+test('triage docs name status:done and the close/reopen policy', () => {
+  const doc = plan().files.get('docs/knowledge/triage.md');
+  assert.match(doc, /`status:done`/, 'the closed status is in the taxonomy table');
+  assert.match(doc, /Closed \(merge keyword or by hand\)/, 'close behaviour is documented');
+  assert.match(doc, /Reopened/, 'reopen behaviour is documented');
+  assert.match(doc, /does \*\*not\*\* restore a previous `status:approved`/, 'reopen does not invent approval');
+  assert.match(doc, /Project board field/, 'the board Done field stays separate from the label');
+});

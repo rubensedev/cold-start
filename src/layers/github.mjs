@@ -14,7 +14,7 @@ function labelsSection(answers, taxonomy) {
     '| Axis | Labels |',
     '| --- | --- |',
     '| Type | `type:bug`, `type:feature`, `type:docs`, `type:refactor`, `type:chore`, `type:breaking-change` |',
-    '| Status | `status:needs-triage`, `status:in-review`, `status:approved`, `status:blocked` |',
+    '| Status | `status:needs-triage`, `status:in-review`, `status:approved`, `status:blocked`, `status:done` |',
     `| Priority | ${taxonomy.priorityLabels} |`,
     `| Impact | ${taxonomy.impactLabels} |`,
     '| Size | `size:exception` |',
