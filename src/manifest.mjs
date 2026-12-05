@@ -14,7 +14,11 @@ export class ManifestError extends Error {
 }
 
 export function hash(content) {
-  return createHash('sha256').update(String(content), 'utf8').digest('hex');
+  // Git can rewrite line endings on checkout, so a hash of the bytes on disk
+  // says more about the platform than about the content. The recorded hash of
+  // a managed file must survive a clone on another machine.
+  const normalized = String(content).replace(/\r\n/g, '\n');
+  return createHash('sha256').update(normalized, 'utf8').digest('hex');
 }
 
 export function normalizePath(path) {

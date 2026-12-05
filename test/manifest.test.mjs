@@ -62,3 +62,8 @@ test('rejects a managed entry with a backslash path', () => {
   const bad = JSON.stringify({ baseVersion: '1.0.0', answers: {}, managed: { 'a\\b.md': hash('x') } });
   assert.throws(() => parseManifest(bad), /forward slashes/);
 });
+
+test('the recorded hash survives a line-ending rewrite', () => {
+  assert.equal(hash('a\r\nb\r\n'), hash('a\nb\n'), 'a checkout that adds CRLF must not look like a local edit');
+  assert.notEqual(hash('a\nb\n'), hash('a\nb'));
+});
