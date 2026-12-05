@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { basename } from 'node:path';
 import { buildPlan } from '../plan.mjs';
 import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, serializeManifest } from '../manifest.mjs';
-import { askAnswers, resolveDefaults, validateAnswers } from '../questions.mjs';
+import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { listEntries, readIfExists, writeText } from '../fs.mjs';
 
@@ -42,6 +42,18 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
     throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+  }
+
+  // Adopting a project that already defines its scripts is the case where
+  // `npm test` means something; without that file the same rule as `new` holds.
+  const unrunnable = unrunnableCommands(answers, {
+    hasPackageJson: (await readIfExists(join(target, 'package.json'))) !== null,
+  });
+  if (unrunnable.length > 0) {
+    throw new Error(
+      `this project has no package.json, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
+        'Answer the command itself (for example --test-command "node --test") or leave them empty.',
+    );
   }
 
   const plan = buildPlan(answers, { baseVersion });
