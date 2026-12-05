@@ -32,7 +32,7 @@ test('resolveDefaults completes the answer set without interaction', () => {
     assert.notEqual(answers[question.id], undefined, `${question.id} has no default`);
   }
   assert.equal(answers.layers.docs, true);
-  assert.equal(answers.projectTitle, 'demo');
+  assert.equal(answers.projectTitle, 'demo triage', 'the board is named after the project, not after nothing');
 });
 
 test('a disabled layer still resolves its dependants consistently', () => {
