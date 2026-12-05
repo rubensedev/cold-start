@@ -96,6 +96,10 @@ Approval is a decision, not a label. Two people can make it:
   node tools/approve-issue.mjs 13 14 --instruction "adelante, haz todos los issues" --priority P2
   ```
 
+  The order can be written in any language — "approved", "aprobado",
+  "adelante", "go ahead" — because nothing here matches keywords: the agent
+  reads the intent, and the tool records the sentence exactly as it was written.
+
   The tool refuses to run without `--instruction`. That is the whole point: an
   approval nobody can source is indistinguishable from an agent that talked
   itself into starting.
