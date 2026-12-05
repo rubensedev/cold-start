@@ -154,3 +154,11 @@ test('the branches layer ships a script wired to the answered branch names', () 
   assert.match(doc, /`trunk`/, 'the documentation names the default branch');
   assert.match(doc, /`next`/, 'the documentation names the integration branch');
 });
+
+test('the project layer ships a triage script that can check and sync without writing', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const script = generated.files.get('tools/setup-project.mjs');
+  assert.match(script, /--sync/, 'the script can put the open issues on the board');
+  assert.match(script, /--check/, 'the script can report without writing');
+  assert.match(script, /'demo triage'/, 'the board is named after the project');
+});

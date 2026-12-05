@@ -117,7 +117,7 @@ export const QUESTIONS = [
     flag: 'project-title',
     type: 'text',
     prompt: 'GitHub Project title',
-    default: (answers) => answers.name,
+    default: (answers) => `${answers.name} triage`,
     when: (answers) => answers.layers?.project === true,
   },
 ];
