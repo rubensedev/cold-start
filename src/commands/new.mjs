@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, join, resolve } from 'node:path';
 import { buildPlan } from '../plan.mjs';
 import { BASELINE_DIR, MANIFEST_FILE, buildManifest, serializeManifest } from '../manifest.mjs';
-import { askAnswers, resolveDefaults, validateAnswers } from '../questions.mjs';
+import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { exists, listEntries, writeText } from '../fs.mjs';
 
@@ -39,6 +39,15 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
     throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+  }
+
+  const unrunnable = unrunnableCommands(answers, { hasPackageJson: false });
+  if (unrunnable.length > 0) {
+    throw new Error(
+      `a fresh scaffold writes no package.json, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
+        'Answer the command itself (for example --test-command "node --test"), leave them empty, ' +
+        'or run `configure` inside a project that already has a package.json.',
+    );
   }
 
   const plan = buildPlan(answers, { baseVersion });
