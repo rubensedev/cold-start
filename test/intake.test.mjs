@@ -24,6 +24,13 @@ test('the board step cannot run on the workflow token alone', () => {
   assert.match(boardStep, /export GH_TOKEN="\$PROJECT_TOKEN"/, 'it authenticates with that credential, not the default one');
 });
 
+test('a configured credential that cannot reach the board fails loudly', () => {
+  const boardStep = plan().files.get('.github/workflows/triage.yml').split('add the issue to the board')[1] ?? '';
+  assert.match(boardStep, /exit 1/, 'a broken configuration stops the workflow instead of looking green');
+  assert.equal(/exit 0/.test(boardStep), false, 'silence is what the reviewer warned about');
+  assert.match(boardStep, /::error::/, 'the message is surfaced as an annotation');
+});
+
 test('a title with an apostrophe or a newline cannot break the generated workflow', () => {
   const workflow = plan({ projectTitle: "Ana's board" }).files.get('.github/workflows/triage.yml');
   assert.equal(workflow.includes("TITLE: 'Ana''s board'"), true, 'the quote is doubled, as a YAML scalar requires');
