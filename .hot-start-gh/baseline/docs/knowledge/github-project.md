@@ -45,14 +45,38 @@ node tools/setup-branches.mjs                               # the integration br
 Three scripts, each idempotent, each safe to re-run after editing its table. In
 that order, because the Project mirrors labels that have to exist first.
 
-## The one step no script can do
+## Getting new issues onto the board
 
-GitHub creates a Project's built-in workflows from the interface, not the API.
-Open the Project, `⋯` → **Workflows**, and enable:
+GitHub's own **Auto-add to project** is a project *workflow*, and the public API
+exposes exactly one mutation for those: `deleteProjectV2Workflow`. No script can
+create or enable one, so none here pretends to.
 
-- **Auto-add to project**: filter `is:issue is:open` — every new issue lands in
-  the board without a human memory in the loop.
-- **Item closed** → `Status: Done` — the board reflects reality for free.
+Three things do work, in this order:
 
-Do it once per Project. Everything else about triage is reproducible from the
-repository, which is the point: no setup lives only in somebody's head.
+1. **Auto-add, enabled once by hand.** `node tools/setup-project.mjs` reads the
+   project's workflows and, when auto-add is missing, prints the exact URL and
+   the filter to use (`is:issue is:open`). One click per board, forever.
+2. **The intake workflow, when a credential exists.**
+   `.github/workflows/triage.yml` adds every new issue to the board, but the
+   workflow token cannot read a Projects v2 board: that needs the `project`
+   scope, which no workflow token carries. Create a personal token with that
+   scope, store it as the project token secret, and the step starts working.
+   Without it the step skips itself instead of failing.
+3. **`--sync`, for catching up.** `node tools/setup-project.mjs --sync` adds the
+   open issues that are missing — after enabling the board, or whenever an issue
+   was created outside the workflow.
+
+**Item closed → `Status: Done`** is enabled by default on a new board; if a
+closed issue still shows another status, that is the toggle to check.
+
+## What the board cannot show you
+
+The **Linked pull requests** column comes from GitHub's own issue ↔ pull request
+link, and that link is created when a pull request with a closing keyword is
+merged into the **default branch**. A repository that merges into an integration
+branch and closes issues by hand keeps the column empty no matter how many pull
+requests the issue has: the issue timeline records the cross-references, the
+Project field does not.
+
+To populate it, link the pull request from the issue's Development panel, or let
+the release merge into the default branch do the closing.
