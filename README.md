@@ -33,6 +33,8 @@ hot-start-gh new my-project --print                     # list files, write noth
 
 It refuses to write into a directory that already has files unless you pass `--force`. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
 
+A fresh scaffold writes no `package.json`, so a command that names a package-manager script — `npm test`, `pnpm run lint` — is refused with a message instead of becoming a red pipeline on the first push. Answer the command itself (`--test-command "node --test"`) or leave it empty; adopting a project that already has a `package.json` with `configure` accepts them, because there the script exists.
+
 ### `configure [dir]`
 
 Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on.
