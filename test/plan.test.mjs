@@ -105,7 +105,7 @@ test('every question changes at least one generated file', () => {
 
 test('no generated file leaves a placeholder or an undefined behind', () => {
   for (const [path, content] of plan().files) {
-    assert.equal(/\{\{/.test(content), false, `${path} still has a placeholder`);
+    assert.equal(/(?<!\$)\{\{/.test(content), false, `${path} still has a placeholder`);
     assert.equal(content.includes('undefined'), false, `${path} contains "undefined"`);
   }
 });
@@ -161,4 +161,15 @@ test('the project layer ships a triage script that can check and sync without wr
   assert.match(script, /--sync/, 'the script can put the open issues on the board');
   assert.match(script, /--check/, 'the script can report without writing');
   assert.match(script, /'demo triage'/, 'the board is named after the project');
+});
+
+test('the labels layer marks every new issue as awaiting triage, and never approves one', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const workflow = generated.files.get('.github/workflows/triage.yml');
+  assert.ok(workflow, 'the intake workflow ships with the taxonomy');
+  assert.match(workflow, /add-label "status:needs-triage"/, 'a new issue is marked for triage');
+  assert.equal(/add-label "?status:approved/.test(workflow), false, 'approval is never automatic');
+
+  const withoutLabels = buildPlan(resolveDefaults({ name: 'demo', layers: { labels: false } }), { baseVersion: '0.2.0' });
+  assert.equal(withoutLabels.files.has('.github/workflows/triage.yml'), false, 'no taxonomy, no intake automation');
 });
