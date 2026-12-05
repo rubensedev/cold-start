@@ -191,6 +191,8 @@ function main() {
     process.stdout.write(`field: created "${field.name}" (${field.options.join(', ')})\n`);
   }
 
+  reportAutoAdd(project, ownerLogin, owner?.type);
+
   if (options.sync) {
     const missing = unboard(project, ownerLogin);
     if (missing.length === 0) {
@@ -205,6 +207,43 @@ function main() {
 
   process.stdout.write('project setup complete\n');
   return 0;
+}
+
+/**
+ * GitHub's own "Auto-add to project" is a workflow, and the API exposes
+ * `deleteProjectV2Workflow` and nothing else: no mutation creates or enables
+ * one. So this is reported, never silently assumed — and it is never a pending
+ * change, because no script can satisfy it and a gate that cannot close is a
+ * gate people learn to ignore.
+ */
+function reportAutoAdd(project, ownerLogin, ownerType) {
+  // One line on purpose: this argument travels through cmd.exe on Windows, and
+  // a newline inside it does not survive the trip.
+  const query =
+    'query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ' +
+    '... on User { projectV2(number: $number) { workflows(first: 20) { nodes { name enabled } } } } ' +
+    '... on Organization { projectV2(number: $number) { workflows(first: 20) { nodes { name enabled } } } } } }';
+
+  const result = gh(['api', 'graphql', '-f', `query=${query}`, '-F', `owner=${ownerLogin}`, '-F', `number=${project.number}`]);
+  if (!result.ok) {
+    process.stdout.write(`auto-add: could not be read (${(result.stderr || result.error || '').split('\n')[0]}); check it by hand\n`);
+    return;
+  }
+
+  const workflows = parseJson(result.stdout, {})?.data?.repositoryOwner?.projectV2?.workflows?.nodes ?? [];
+  const autoAdd = workflows.find((entry) => /auto-add(?! sub-issues)/i.test(entry.name) && entry.enabled);
+
+  if (autoAdd) {
+    process.stdout.write('auto-add: "Auto-add to project" is enabled\n');
+    return;
+  }
+
+  const base = ownerType === 'Organization' ? `https://github.com/orgs/${ownerLogin}` : `https://github.com/users/${ownerLogin}`;
+  process.stdout.write(
+    'manual: enable "Auto-add to project" once in the interface; the API only exposes deleteProjectV2Workflow, so no script can create it:\n' +
+      `  ${base}/projects/${project.number}/workflows\n` +
+      '  filter: is:issue is:open. Until then, `node tools/setup-project.mjs --sync` is the catch-up.\n',
+  );
 }
 
 /**
