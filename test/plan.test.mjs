@@ -173,3 +173,16 @@ test('the labels layer marks every new issue as awaiting triage, and never appro
   const withoutLabels = buildPlan(resolveDefaults({ name: 'demo', layers: { labels: false } }), { baseVersion: '0.2.0' });
   assert.equal(withoutLabels.files.has('.github/workflows/triage.yml'), false, 'no taxonomy, no intake automation');
 });
+
+test('the labels layer ships an approval tool that cannot run without the order it quotes', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const tool = generated.files.get('tools/approve-issue.mjs');
+  assert.ok(tool, 'approval on an order has a tool');
+  assert.match(tool, /--instruction/, 'the order is recorded');
+  assert.match(tool, /refusing to approve without --instruction/, 'an approval nobody can source is refused');
+
+  const doc = generated.files.get('docs/knowledge/triage.md');
+  assert.match(doc, /Who may approve/, 'the policy is written down');
+  const agents = generated.files.get('AGENTS.md');
+  assert.match(agents, /status:needs-triage/, 'the agent entry document states the default');
+});

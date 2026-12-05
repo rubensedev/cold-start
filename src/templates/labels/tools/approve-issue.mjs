@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+/**
+ * Approve issues on an explicit instruction, and record the instruction.
+ *
+ * A maintainer may approve directly in the interface. When the approval comes
+ * through an agent, the order is a sentence — "approved", "go ahead", "do all
+ * the issues" — and a sentence is not evidence. This tool turns the sentence
+ * into the label transition plus a comment quoting it verbatim, so the record
+ * answers "who decided this, and in what words?" months later.
+ *
+ * `--instruction` is required on purpose: an approval nobody can source is the
+ * thing this exists to prevent.
+ *
+ * Idempotent: an issue already approved is reported and left alone.
+ * `--check` reports and exits 2 when something is pending.
+ *
+ * Requires `gh` with the `repo` scope.
+ */
+import { spawnSync } from 'node:child_process';
+
+const APPROVED = 'status:approved';
+const NEEDS_TRIAGE = 'status:needs-triage';
+const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
+const IMPACTS = ['user-facing', 'internal'];
+
+const NEEDS_QUOTING = /[\s"]/;
+
+function windowsSafe(args) {
+  if (process.platform !== 'win32') return args;
+  return args.map((arg) => (NEEDS_QUOTING.test(String(arg)) ? `"${String(arg).replace(/"/g, '\\"')}"` : arg));
+}
+
+function gh(args) {
+  const result = spawnSync('gh', windowsSafe(args), { encoding: 'utf8', shell: process.platform === 'win32' });
+  const stdout = (result.stdout || '').trim();
+  const stderr = (result.stderr || '').trim();
+  return { ok: !result.error && result.status === 0, stdout, stderr, error: result.error };
+}
+
+function parseJson(text, fallback) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return fallback;
+  }
+}
+
+function usage() {
+  return (
+    'Usage: node tools/approve-issue.mjs <issue> [<issue>...] --instruction "<the exact words>"\n' +
+    '  --instruction "<text>"   the order that authorises the approval (required)\n' +
+    '  --priority <P0|P1|P2|P3> priority label to apply as well\n' +
+    '  --impact <user-facing|internal>\n' +
+    '  --check                  report only; exit 2 when something is pending\n'
+  );
+}
+
+function parseArgs(argv) {
+  const options = { issues: [], instruction: null, priority: null, impact: null, check: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--instruction') {
+      options.instruction = argv[(index += 1)];
+    } else if (arg.startsWith('--instruction=')) {
+      options.instruction = arg.slice('--instruction='.length);
+    } else if (arg === '--priority') {
+      options.priority = argv[(index += 1)];
+    } else if (arg.startsWith('--priority=')) {
+      options.priority = arg.slice('--priority='.length);
+    } else if (arg === '--impact') {
+      options.impact = argv[(index += 1)];
+    } else if (arg.startsWith('--impact=')) {
+      options.impact = arg.slice('--impact='.length);
+    } else if (arg === '--check') {
+      options.check = true;
+    } else if (arg === '--help' || arg === '-h') {
+      process.stdout.write(usage());
+      process.exit(0);
+    } else if (/^\d+$/.test(arg)) {
+      options.issues.push(arg);
+    } else {
+      process.stderr.write(`unknown argument: ${arg}\n\n${usage()}`);
+      process.exit(2);
+    }
+  }
+
+  if (!options.instruction || !options.instruction.trim()) {
+    process.stderr.write(
+      'refusing to approve without --instruction.\n' +
+        'An approval has to quote the order that authorised it, or nobody can tell later\n' +
+        'whether it came from a maintainer or from the agent that wanted to start.\n\n' +
+        usage(),
+    );
+    process.exit(2);
+  }
+  if (options.issues.length === 0) {
+    process.stderr.write(`no issue numbers given\n\n${usage()}`);
+    process.exit(2);
+  }
+  if (options.priority && !PRIORITIES.includes(options.priority)) {
+    process.stderr.write(`--priority must be one of ${PRIORITIES.join(', ')}\n`);
+    process.exit(2);
+  }
+  if (options.impact && !IMPACTS.includes(options.impact)) {
+    process.stderr.write(`--impact must be one of ${IMPACTS.join(', ')}\n`);
+    process.exit(2);
+  }
+  return options;
+}
+
+function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const pending = [];
+  let failures = 0;
+
+  for (const issue of options.issues) {
+    const view = gh(['issue', 'view', issue, '--json', 'number,state,title,labels']);
+    if (!view.ok) {
+      process.stderr.write(`cannot read issue #${issue}: ${view.stderr || view.error}\n`);
+      failures += 1;
+      continue;
+    }
+    const data = parseJson(view.stdout, {});
+    const labels = (data.labels ?? []).map((label) => label.name);
+
+    if (data.state !== 'OPEN') {
+      process.stdout.write(`issue #${issue}: ${data.state}, left alone\n`);
+      continue;
+    }
+    if (labels.includes(APPROVED)) {
+      process.stdout.write(`issue #${issue}: already approved, left alone\n`);
+      continue;
+    }
+
+    pending.push(`issue #${issue} would be approved`);
+    if (options.check) continue;
+
+    const add = [APPROVED];
+    if (options.priority) add.push(`priority:${options.priority}`);
+    if (options.impact) add.push(`impact:${options.impact}`);
+
+    const edit = gh([
+      'issue',
+      'edit',
+      issue,
+      '--add-label',
+      add.join(','),
+      ...(labels.includes(NEEDS_TRIAGE) ? ['--remove-label', NEEDS_TRIAGE] : []),
+    ]);
+    if (!edit.ok) {
+      process.stderr.write(`cannot approve #${issue}: ${edit.stderr || edit.error}\n`);
+      failures += 1;
+      continue;
+    }
+
+    // The comment is the half that survives: labels say what the state is, the
+    // comment says who decided it and in what words.
+    const comment = [
+      `Approved on instruction: «${options.instruction.trim()}»`,
+      '',
+      options.priority || options.impact
+        ? `Labels applied: ${add.join(', ')}`
+        : `Label applied: ${add.join(', ')}`,
+    ].join('\n');
+    const commented = gh(['issue', 'comment', issue, '--body', comment]);
+    if (!commented.ok) {
+      process.stderr.write(`approved #${issue}, but could not record the instruction: ${commented.stderr}\n`);
+      failures += 1;
+      continue;
+    }
+
+    process.stdout.write(`issue #${issue}: approved and recorded\n`);
+  }
+
+  if (options.check) {
+    if (pending.length === 0) {
+      process.stdout.write('approvals: nothing pending\n');
+      return failures === 0 ? 0 : 1;
+    }
+    for (const item of pending) process.stdout.write(`pending: ${item}\n`);
+    process.stdout.write(`\n${pending.length} approval(s) pending. Re-run without --check to apply them.\n`);
+    return 2;
+  }
+
+  return failures === 0 ? 0 : 1;
+}
+
+process.exit(main());
