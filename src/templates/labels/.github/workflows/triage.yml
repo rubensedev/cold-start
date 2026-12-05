@@ -32,10 +32,19 @@ jobs:
           REPO: ${{ github.repository }}
         run: gh label create "status:needs-triage" --repo "$REPO" --color fbca04 --description "Awaiting triage" --force
 
-      - name: add it to the new issue
+      - name: add it to the new issue, unless it already carries a status
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
-        run: gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
+        run: |
+          # One status at a time. An issue that already carries one was triaged
+          # by somebody, and labelling it again here would leave two
+          # incompatible states on the same issue.
+          STATUS=$(gh issue view "$NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("status:"))] | join(",")')
+          if [ -n "$STATUS" ]; then
+            echo "already carries $STATUS; leaving it alone"
+            exit 0
+          fi
+          gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
 {{projectBlock}}
