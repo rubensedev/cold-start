@@ -77,7 +77,7 @@ export const QUESTIONS = [
     flag: 'test-command',
     type: 'text',
     prompt: 'Command that runs the tests (empty to skip)',
-    default: 'npm test',
+    default: '',
   },
   {
     id: 'lintCommand',
@@ -188,6 +188,37 @@ export async function askAnswers({ given = {}, defaults = {}, ask }) {
   }
 
   return resolved;
+}
+
+/**
+ * A command such as `npm test` asks the package manager to run a script, and a
+ * script only exists where a package.json defines it. A fresh scaffold writes
+ * no package.json, so this is where that incoherence is caught — here, with an
+ * actionable message — instead of in a red pipeline on the first push.
+ */
+const PACKAGE_MANAGERS = new Set(['npm', 'pnpm', 'yarn']);
+
+// Words that are package-manager subcommands rather than script names.
+const BUILT_IN = new Set([
+  'install', 'i', 'ci', 'add', 'remove', 'rm', 'update', 'up', 'upgrade', 'audit', 'publish',
+  'pack', 'version', 'help', 'dlx', 'exec', 'why', 'list', 'ls', 'outdated', 'link', 'unlink',
+  'prune', 'rebuild', 'run-script', 'create', 'set', 'config', 'store', 'workspace',
+]);
+
+export function scriptInvocation(command) {
+  const match = String(command ?? '').trim().match(/^(\S+)\s+(?:run\s+)?([a-z][\w:.-]*)$/);
+  if (!match) return null;
+  const [, manager, word] = match;
+  if (!PACKAGE_MANAGERS.has(manager) || BUILT_IN.has(word)) return null;
+  return { manager, script: word };
+}
+
+export function unrunnableCommands(answers, { hasPackageJson }) {
+  if (hasPackageJson) return [];
+  return ['testCommand', 'lintCommand', 'buildCommand']
+    .map((id) => ({ id, value: answers[id], invocation: scriptInvocation(answers[id]) }))
+    .filter((entry) => entry.invocation)
+    .map((entry) => `${entry.id} "${entry.value}" asks ${entry.invocation.manager} to run the script "${entry.invocation.script}"`);
 }
 
 export function validateAnswers(answers) {
