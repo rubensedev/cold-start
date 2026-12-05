@@ -19,8 +19,15 @@ test('the board is wired into intake only when a board exists', () => {
 });
 
 test('the board step cannot run on the workflow token alone', () => {
-  const workflow = plan().files.get('.github/workflows/triage.yml');
-  const boardStep = workflow.split('add the issue to the board')[1] ?? '';
+  const boardStep = plan().files.get('.github/workflows/triage.yml').split('add the issue to the board')[1] ?? '';
   assert.match(boardStep, /if: env\.PROJECT_TOKEN != ''/, 'it skips itself when no credential is configured');
   assert.match(boardStep, /export GH_TOKEN="\$PROJECT_TOKEN"/, 'it authenticates with that credential, not the default one');
+});
+
+test('a title with an apostrophe or a newline cannot break the generated workflow', () => {
+  const workflow = plan({ projectTitle: "Ana's board" }).files.get('.github/workflows/triage.yml');
+  assert.equal(workflow.includes("TITLE: 'Ana''s board'"), true, 'the quote is doubled, as a YAML scalar requires');
+
+  const multiline = plan({ projectTitle: "Ana's\nboard" }).files.get('.github/workflows/triage.yml');
+  assert.equal(multiline.includes('TITLE: \'Ana\'\'s board\''), true, 'the newline is flattened instead of ending the scalar');
 });
