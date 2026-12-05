@@ -151,6 +151,45 @@ test('a level list is a list of unique single tokens', () => {
   assert.match(empty.join('\n'), /priorityLevels: name at least one level/);
 });
 
+test('the autolink pair is asked only while the Project layer is on', () => {
+  const byId = Object.fromEntries(QUESTIONS.map((question) => [question.id, question]));
+
+  const expected = [
+    ['autolinkPrefix', 'autolink-prefix'],
+    ['autolinkUrl', 'autolink-url'],
+  ];
+  for (const [id, flag] of expected) {
+    assert.ok(byId[id], `${id} is asked`);
+    assert.equal(byId[id].flag, flag, `${id} has its own flag`);
+    assert.equal(byId[id].type, 'text', `${id} is typed, not selected`);
+    assert.equal(byId[id].default, '', `${id} defaults to no autolink`);
+  }
+
+  for (const project of [true, false]) {
+    const visible = visibleQuestions(resolveDefaults({ name: 'demo', layers: { project } })).map((question) => question.id);
+    for (const [id] of expected) {
+      assert.equal(visible.includes(id), project, `${id} is asked when the project layer is ${project}`);
+    }
+  }
+
+  assert.deepEqual(validateAnswers(resolveDefaults({ name: 'demo' })), [], 'both empty is an answer: no autolink');
+});
+
+test('half an autolink is refused, whichever half it is', () => {
+  const prefixOnly = resolveDefaults({ name: 'demo', autolinkPrefix: 'ENG-' });
+  assert.deepEqual(validateAnswers(prefixOnly), ['autolinkPrefix: a key prefix needs the URL template it expands to']);
+
+  const urlOnly = resolveDefaults({ name: 'demo', autolinkUrl: 'https://tracker.example.com/browse/<num>' });
+  assert.deepEqual(validateAnswers(urlOnly), ['autolinkUrl: a URL template needs the key prefix it applies to']);
+
+  const both = resolveDefaults({
+    name: 'demo',
+    autolinkPrefix: 'ENG-',
+    autolinkUrl: 'https://tracker.example.com/browse/<num>',
+  });
+  assert.deepEqual(validateAnswers(both), []);
+});
+
 test('a question revealed by an earlier answer is asked in the same run', async () => {
   const asked = [];
   const answers = await askAnswers({

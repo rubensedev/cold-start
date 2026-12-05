@@ -37,7 +37,9 @@
     "priorityLevels": "P0,P1,P2,P3",
     "impactLevels": "user-facing,internal",
     "defaultPriority": "P2",
-    "defaultImpact": "internal"
+    "defaultImpact": "internal",
+    "autolinkPrefix": "",
+    "autolinkUrl": ""
   },
   "managed": {
     "docs-check.config.json": "1a121b38fbed8d8c78299a4d343c526b0498921d6929a8bb26399446b1abea85",
@@ -59,7 +61,8 @@
     ".github/workflows/triage.yml": "562f9b6b381b8e5ccd1f3f049e3530e39f0a80df136112e4397153b146a0927e",
     "tools/approve-issue.mjs": "f6e7b3a206a4d37417ca98ab019fe68d318f74b4c44dd4d62916752bdb786658",
     "tools/setup-project.mjs": "b65fd38e42848af8ca79d26fd0ced5741a232ec574cf258d06a7790c6914677f",
-    "docs/knowledge/github-project.md": "3b95d6cd1d1eb003c80ab03272de75168038950305f3dbbe297fa90e59d152bc",
+    "tools/setup-autolinks.mjs": "61cc360589c2c406f0ba796ce6b08f3b5831a0c590413687e01448ee8288ffa0",
+    "docs/knowledge/github-project.md": "de05ca368d6e1565ecb99057a8fd025957a578fcd60819ec9ab7db74b4673a59",
     "docs/knowledge/github-setup.md": "e95dce23d59ce8b83523959a99c093bba2a7d4815471c20d5bda8415cfd0971e",
     "tools/setup-branches.mjs": "79e1f9eecf0efb311b4c0a651a32a6525dd98c77fc06a639a39ca47ca0f50239",
     "docs/knowledge/branches.md": "c466dc4ea52346a4dc2d973a172b9a646ac39cddfeebefb31a94307fce290e83",

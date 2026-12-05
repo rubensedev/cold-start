@@ -91,6 +91,20 @@ function memberProblem(value, answers, levelsId) {
   return levels.includes(String(value).trim()) ? null : `"${value}" is not one of ${levels.join(', ')}`;
 }
 
+/**
+ * An autolink reference is a pair: the key prefix a tracker recognises and the
+ * URL template it expands to. Half a pair is not a feature nobody asked for —
+ * a prefix with no template expands to nothing and a template with no prefix
+ * is never matched — so the pair is validated as one, from whichever half the
+ * questionnaire actually received.
+ */
+function autolinkProblem(value, answers, otherId) {
+  if (String(answers[otherId] ?? '').trim() !== '') return null;
+  return otherId === 'autolinkUrl'
+    ? 'a key prefix needs the URL template it expands to'
+    : 'a URL template needs the key prefix it applies to';
+}
+
 export const LAYERS = [
   { id: 'docs', prompt: 'Documentation system: knowledge router, ADRs and a checker that runs in CI' },
   { id: 'agents', prompt: 'Agent layer: entry document, skills convention and work-tracking convention' },
@@ -243,6 +257,27 @@ export const QUESTIONS = [
     prompt: 'GitHub Project title',
     default: (answers) => `${answers.name} triage`,
     when: (answers) => answers.layers?.project === true,
+  },
+  // Autolinks are a repository setting, so they belong to the layer that owns
+  // the repository settings. Both empty is an answer: no autolink, and the
+  // script then reports that instead of inventing one.
+  {
+    id: 'autolinkPrefix',
+    flag: 'autolink-prefix',
+    type: 'text',
+    prompt: 'Autolink key prefix, e.g. ENG- (empty for none)',
+    default: '',
+    when: (answers) => answers.layers?.project === true,
+    validate: (value, answers) => autolinkProblem(value, answers, 'autolinkUrl'),
+  },
+  {
+    id: 'autolinkUrl',
+    flag: 'autolink-url',
+    type: 'text',
+    prompt: 'Autolink URL template with <num>, e.g. https://tracker.example.com/browse/<num> (empty for none)',
+    default: '',
+    when: (answers) => answers.layers?.project === true,
+    validate: (value, answers) => autolinkProblem(value, answers, 'autolinkPrefix'),
   },
 ];
 

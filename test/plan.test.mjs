@@ -141,6 +141,8 @@ test('every question changes at least one generated file', () => {
     impactLevels: 'internal,user-facing',
     defaultPriority: 'P1',
     defaultImpact: 'user-facing',
+    autolinkPrefix: 'ENG-',
+    autolinkUrl: 'https://tracker.example.com/browse/<num>',
   };
 
   const base = plan();
@@ -522,6 +524,147 @@ test('a board without the labels layer still ships a usable taxonomy, as it alwa
   // The board must still offer the levels this base shipped with, instead of an
   // empty single-select it cannot create.
   assert.match(script, /const FIELDS = \[\n  \{ name: 'Priority', options: \["P0","P1","P2","P3"\] \},\n  \{ name: 'Impact', options: \["user-facing","internal"\] \},\n\];/);
+});
+
+test('the project layer ships an autolink script wired to the answered prefix and template', () => {
+  const generated = plan({ autolinkPrefix: 'ENG-', autolinkUrl: 'https://tracker.example.com/browse/<num>' });
+
+  const script = generated.files.get('tools/setup-autolinks.mjs');
+  assert.ok(script, 'the autolink script is part of the layer');
+  assert.match(script, /'ENG-'/, 'the configured prefix reaches the script');
+  assert.match(script, /https:\/\/tracker\.example\.com\/browse\/<num>/, 'the configured URL template reaches the script');
+  assert.match(script, /--check/, 'the script can report without writing');
+
+  const doc = generated.files.get('docs/knowledge/github-project.md');
+  assert.match(doc, /## Autolink references/, 'the document explains the autolink');
+  assert.match(doc, /node tools\/setup-autolinks\.mjs --check/, 'the document gives the --check usage');
+  assert.match(doc, /`ENG-`/, 'the document names the configured prefix');
+
+  const withoutProject = plan({ layers: { project: false } });
+  assert.equal(withoutProject.files.has('tools/setup-autolinks.mjs'), false, 'no Project layer, no autolink script');
+});
+
+test('setup-autolinks creates the configured reference, and the second run changes nothing', async () => {
+  const main = await generatedMain('tools/setup-autolinks.mjs', {
+    autolinkPrefix: 'ENG-',
+    autolinkUrl: 'https://tracker.example.com/browse/<num>',
+  });
+
+  const calls = [];
+  let existing = [];
+  const gh = (args) => {
+    calls.push(args);
+    if (args[0] === 'repo') return okResult({ owner: { login: 'rubensedev' }, name: 'demo' });
+    if (args.includes('-X')) {
+      existing = [{ key_prefix: 'ENG-', url_template: 'https://tracker.example.com/browse/<num>' }];
+      return okResult(existing[0]);
+    }
+    return okResult(existing);
+  };
+
+  const first = capture();
+  assert.equal(main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out: first, err: capture() }), 0);
+
+  const list = calls.find((args) => args[0] === 'api' && !args.includes('-X'));
+  assert.deepEqual(list, ['api', 'repos/rubensedev/demo/autolinks'], 'the existing references are listed first');
+
+  const create = calls.find((args) => args.includes('-X'));
+  assert.deepEqual(create, [
+    'api',
+    'repos/rubensedev/demo/autolinks',
+    '-X',
+    'POST',
+    '-f',
+    'key_prefix=ENG-',
+    '-f',
+    'url_template=https://tracker.example.com/browse/<num>',
+  ]);
+  assert.match(first.text(), /autolink: created "ENG-"/);
+  assert.match(first.text(), /autolinks: up to date/);
+
+  const second = capture();
+  const before = calls.length;
+  assert.equal(main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out: second, err: capture() }), 0);
+  assert.equal(
+    calls.slice(before).some((args) => args.includes('-X')),
+    false,
+    'the reference already holds, so nothing is written a second time',
+  );
+  assert.match(second.text(), /autolink: "ENG-" → https:\/\/tracker\.example\.com\/browse\/<num> exists/);
+});
+
+test('setup-autolinks --check exits 2 when the reference is missing and 0 when it holds', async () => {
+  const main = await generatedMain('tools/setup-autolinks.mjs', {
+    autolinkPrefix: 'ENG-',
+    autolinkUrl: 'https://tracker.example.com/browse/<num>',
+  });
+
+  const calls = [];
+  const missingGh = (args) => {
+    calls.push(args);
+    if (args[0] === 'repo') return okResult({ owner: { login: 'rubensedev' }, name: 'demo' });
+    return okResult([]);
+  };
+
+  const missingOut = capture();
+  const missingErr = capture();
+  assert.equal(main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh: missingGh, out: missingOut, err: missingErr }), 2);
+  assert.equal(missingErr.text(), '');
+  assert.match(missingOut.text(), /pending: autolink "ENG-" → https:\/\/tracker\.example\.com\/browse\/<num> does not exist/);
+  assert.match(missingOut.text(), /1 change\(s\) pending/);
+  assert.equal(calls.some((args) => args.includes('-X')), false, 'a check never asks gh to change anything');
+
+  const holdingGh = (args) =>
+    args[0] === 'repo'
+      ? okResult({ owner: { login: 'rubensedev' }, name: 'demo' })
+      : okResult([{ key_prefix: 'ENG-', url_template: 'https://tracker.example.com/browse/<num>' }]);
+  const holdingOut = capture();
+  assert.equal(main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh: holdingGh, out: holdingOut, err: capture() }), 0);
+  assert.match(holdingOut.text(), /autolinks: up to date/);
+});
+
+test('setup-autolinks reports when no autolink is configured, and fails when gh refuses to create one', async () => {
+  const unconfigured = await generatedMain('tools/setup-autolinks.mjs');
+  const untouched = [];
+  const unconfiguredOut = capture();
+  const untouchedGh = (args) => {
+    untouched.push(args);
+    return okResult('');
+  };
+  assert.equal(unconfigured({ argv: [], gh: untouchedGh, out: unconfiguredOut, err: capture() }), 0);
+  assert.match(unconfiguredOut.text(), /autolinks: no autolink configured/);
+  assert.deepEqual(untouched, [], 'nothing is read or written when nothing is configured');
+
+  const configured = await generatedMain('tools/setup-autolinks.mjs', {
+    autolinkPrefix: 'ENG-',
+    autolinkUrl: 'https://tracker.example.com/browse/<num>',
+  });
+  const err = capture();
+  const failingGh = (args) => {
+    if (args[0] === 'repo') return okResult({ owner: { login: 'rubensedev' }, name: 'demo' });
+    if (args.includes('-X')) return { ok: false, code: 1, stdout: '', stderr: 'HTTP 404: Not Found' };
+    return okResult([]);
+  };
+  assert.equal(configured({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh: failingGh, out: capture(), err }), 1);
+  assert.match(err.text(), /cannot create the autolink "ENG-"/);
+});
+
+test('setup-autolinks keeps its help and rejects an unknown argument without exiting', async () => {
+  const main = await generatedMain('tools/setup-autolinks.mjs');
+
+  const helpOut = capture();
+  const helpErr = capture();
+  const helpGh = (args) => {
+    throw new Error(`--help touched gh: ${args.join(' ')}`);
+  };
+  assert.equal(main({ argv: ['--help'], gh: helpGh, out: helpOut, err: helpErr }), 0);
+  assert.ok(helpOut.text().includes('Usage: node tools/setup-autolinks.mjs'), '--help prints its usage');
+  assert.equal(helpErr.text(), '');
+
+  const badErr = capture();
+  const badGh = helpGh;
+  assert.equal(main({ argv: ['--nope'], gh: badGh, out: capture(), err: badErr }), 2);
+  assert.match(badErr.text(), /unknown argument: --nope/);
 });
 
 test('the Project document renders its field options from the configured levels', () => {

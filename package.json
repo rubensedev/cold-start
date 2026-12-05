@@ -20,7 +20,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.mjs\"",
+    "test": "node tools/run-tests.mjs",
     "check:docs": "node tools/check-docs.mjs",
     "check": "npm run test && npm run check:docs",
     "prepublishOnly": "npm run check"
