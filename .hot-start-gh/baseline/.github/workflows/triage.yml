@@ -1,0 +1,34 @@
+name: triage
+
+# An issue opened through a form arrives with its labels already applied, because
+# the form declares them. An issue opened from the command line, from an agent or
+# from the API arrives bare: none of those paths read the form.
+#
+# This marks every new issue as awaiting triage, and nothing else. It must never
+# add `status:approved`: approval is the gate that authorises work, and a gate
+# that closes itself is not a gate.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  needs-triage:
+    name: mark the issue as awaiting triage
+    runs-on: ubuntu-latest
+    steps:
+      - name: ensure the label exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh label create "status:needs-triage" --repo "$REPO" --color fbca04 --description "Awaiting triage" --force
+
+      - name: add it to the new issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"

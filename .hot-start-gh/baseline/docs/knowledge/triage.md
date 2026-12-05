@@ -59,3 +59,25 @@ Impact breaks ties: `impact:user-facing` before `impact:internal` at the same pr
 **Labels are flat strings, so they can contradict each other.** Nothing prevents `priority:P1` and `priority:P3` from coexisting. If a Project field owns the same axis, the field wins and the label is corrected; if labels are the only record, the contradiction is a defect to fix on sight.
 
 The taxonomy is applied with `node tools/apply-labels.mjs`, which is idempotent: running it again corrects drift instead of failing.
+
+## Where the status comes from
+
+| Path the issue takes | Who sets `status:needs-triage` |
+| --- | --- |
+| Opened through an issue form | The form: it declares its own `labels:` |
+| Opened with `gh issue create`, from the API, or by an agent | The `triage` workflow, which marks every new issue |
+| Anything else | `gh issue edit <n> --add-label status:needs-triage` |
+
+Nothing sets `status:approved` automatically, and nothing should: approval is the
+only thing that authorises work, and a gate that closes itself is not a gate. It
+is a maintainer decision, recorded with the priority and the impact at the same
+time:
+
+```bash
+gh issue edit 42 --add-label status:approved --remove-label status:needs-triage \
+  --add-label priority:P2 --add-label impact:internal
+```
+
+To change how intake behaves, edit the `labels:` key in the issue form, or the
+`triage` workflow. Both are files in this repository precisely so that intake
+policy is reviewable.
