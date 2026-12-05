@@ -1,3 +1,5 @@
+const NODE_VERSION = '20';
+
 function branches(answers) {
   const set = new Set([answers.defaultBranch]);
   if (answers.integrationBranch) set.add(answers.integrationBranch);
@@ -40,16 +42,13 @@ function checksWorkflow(answers) {
     '    runs-on: ubuntu-latest',
     '    steps:',
     '      - uses: actions/checkout@v4',
+    '      - uses: actions/setup-node@v4',
+    '        with:',
+    `          node-version: '${NODE_VERSION}'`,
   ];
 
   if (answers.packageManager && answers.packageManager !== 'none') {
-    lines.push(
-      '      - uses: actions/setup-node@v4',
-      '        with:',
-      "          node-version: '22'",
-      '      - name: install',
-      `        run: ${installCommand(answers)}`,
-    );
+    lines.push('      - name: install', `        run: ${installCommand(answers)}`);
   }
 
   const steps = [
@@ -76,7 +75,7 @@ function docsWorkflow(answers) {
     '      - uses: actions/checkout@v4',
     '      - uses: actions/setup-node@v4',
     '        with:',
-    "          node-version: '22'",
+    `          node-version: '${NODE_VERSION}'`,
     '      - name: check documentation',
     '        run: node tools/check-docs.mjs',
   ];

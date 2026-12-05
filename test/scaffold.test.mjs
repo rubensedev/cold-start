@@ -9,8 +9,28 @@ import { withTempDir, listFiles, readText, exists } from './helpers.mjs';
 const VERSION = '0.1.0';
 const silent = { log() {} };
 
+function recorder() {
+  const lines = [];
+  return { lines, log(line = '') { lines.push(line); } };
+}
+
+function nextSection(lines) {
+  const start = lines.findIndex((line) => line.trim() === 'next:');
+  assert.notEqual(start, -1, `the output has no next steps:\n${lines.join('\n')}`);
+  const steps = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('  ')) break;
+    steps.push(line.slice(2));
+  }
+  return steps;
+}
+
 function node(args, cwd) {
   return spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
+}
+
+function git(args, cwd) {
+  return spawnSync('git', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
 }
 
 test('a fresh scaffold is self-consistent: its own docs check passes', async () => {
@@ -195,6 +215,48 @@ test('the default answers produce a workflow with no step that cannot pass', asy
     await runNew({ args: [target], flags: { yes: true, name: 'demo' }, baseVersion: '0.2.0', out: { log() {} } });
     const workflow = await readText(target, '.github/workflows/checks.yml');
     assert.equal(/npm test/.test(workflow), false, 'no gate may reference a script the scaffold does not define');
+  });
+});
+
+test('--init-git leaves no git or hook step in the next list', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'app');
+    const out = recorder();
+    const result = await runNew({
+      args: [target],
+      flags: { yes: true, name: 'demo-project', 'init-git': true, 'default-branch': 'trunk' },
+      baseVersion: VERSION,
+      out,
+    });
+
+    assert.equal(result.git?.ok, true, `git init did not succeed: ${result.git?.detail}`);
+    const head = git(['symbolic-ref', 'HEAD'], target);
+    assert.equal(head.status, 0, head.stderr);
+    assert.equal(head.stdout.trim(), 'refs/heads/trunk', 'the unborn branch carries the answered name');
+
+    const steps = nextSection(out.lines);
+    assert.equal(steps.includes('git init'), false, `git is already initialised: ${steps.join(' | ')}`);
+    assert.equal(
+      steps.some((step) => step.includes('setup-hooks')),
+      false,
+      `the hooks are already installed: ${steps.join(' | ')}`,
+    );
+  });
+});
+
+test('without --init-git the next list never asks for a git older than 2.28', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'app');
+    const out = recorder();
+    await runNew({ args: [target], flags: { yes: true, name: 'demo-project' }, baseVersion: VERSION, out });
+
+    const steps = nextSection(out.lines);
+    assert.equal(steps.includes('git init'), true, `the step is still listed: ${steps.join(' | ')}`);
+    assert.equal(
+      steps.some((step) => step.includes('git init -b')),
+      false,
+      `\`-b\` needs git 2.28 or newer: ${steps.join(' | ')}`,
+    );
   });
 });
 

@@ -6,11 +6,11 @@ import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { exists, listEntries, writeText } from '../fs.mjs';
 
-function nextSteps(answers, dir) {
+function nextSteps(answers, dir, initGit) {
   const steps = [`cd ${basename(dir)}`];
   if (answers.layers?.docs) steps.push('node tools/check-docs.mjs');
-  steps.push('git init -b ' + answers.defaultBranch);
-  if (answers.layers?.hooks) steps.push('node tools/setup-hooks.mjs');
+  if (!initGit) steps.push('git init');
+  if (!initGit && answers.layers?.hooks) steps.push('node tools/setup-hooks.mjs');
   if (answers.layers?.labels) steps.push('node tools/apply-labels.mjs');
   if (answers.layers?.project) steps.push('node tools/setup-project.mjs');
   if (answers.layers?.branches) steps.push('node tools/setup-branches.mjs');
@@ -70,12 +70,17 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
 
   let git = null;
   if (flags['init-git'] === true) {
-    const init = spawnSync('git', ['init', '-b', answers.defaultBranch], {
-      cwd: target,
-      encoding: 'utf8',
-      shell: process.platform === 'win32',
-    });
-    git = { ok: init.status === 0, detail: (init.stderr || init.stdout).trim() };
+    const options = { cwd: target, encoding: 'utf8', shell: process.platform === 'win32' };
+    // `git init -b` needs git 2.28; naming the unborn branch works everywhere.
+    const init = spawnSync('git', ['init'], options);
+    let ok = init.status === 0;
+    let detail = (init.stderr || init.stdout).trim();
+    if (ok) {
+      const head = spawnSync('git', ['symbolic-ref', 'HEAD', `refs/heads/${answers.defaultBranch}`], options);
+      ok = head.status === 0;
+      if (!ok) detail = (head.stderr || head.stdout).trim();
+    }
+    git = { ok, detail };
     if (git.ok && answers.layers?.hooks) {
       spawnSync(process.execPath, [join(target, 'tools/setup-hooks.mjs')], {
         cwd: target,
@@ -87,7 +92,7 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   out.log(`${written.length} file(s) written to ${target}`);
   out.log(`managed by ${MANIFEST_FILE} (version ${baseVersion})`);
   out.log('\nnext:');
-  for (const step of nextSteps(answers, target)) out.log(`  ${step}`);
+  for (const step of nextSteps(answers, target, flags['init-git'] === true)) out.log(`  ${step}`);
   if (git) out.log(git.ok ? '\ngit initialised' : `\ngit init failed: ${git.detail}`);
 
   return { target, planned: written, written, skipped: [], answers, manifest, git };
