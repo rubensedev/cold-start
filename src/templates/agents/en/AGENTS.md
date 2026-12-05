@@ -41,9 +41,9 @@ Durable facts live in owned documents under `docs/`, never in scattered comments
 
 Reusable procedures live in `skills/<name>/SKILL.md`. Read [skills/README.md](skills/README.md) before adding one, and load the skill that matches the work instead of improvising the procedure.
 
-## Multi-step work
+## Multi-session work
 
-Work that spans more than one sitting gets a document under `tasks/`, written before the first change. Read [tasks/README.md](tasks/README.md) for the format, and copy [tasks/_template.md](tasks/_template.md).
+This package does not ship a work-tracking convention. When Gentle AI is installed, Organic Driven Development (ODD) owns large multi-session implementation tracking. Do not invent a parallel tracker in this repository.
 
 ## Commands
 

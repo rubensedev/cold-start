@@ -308,6 +308,18 @@ test('the labels layer ships an approval tool that cannot run without the order 
   assert.match(agents, /status:needs-triage/, 'the agent entry document states the default');
 });
 
+test('the agents layer does not ship a parallel work-tracking convention', () => {
+  for (const language of ['en', 'es']) {
+    const generated = buildPlan(resolveDefaults({ name: 'demo', language }), { baseVersion: '0.2.0' });
+    assert.equal(generated.files.has('tasks/README.md'), false, `${language}: no tasks/README.md`);
+    assert.equal(generated.files.has('tasks/_template.md'), false, `${language}: no tasks/_template.md`);
+    const agents = generated.files.get('AGENTS.md');
+    assert.match(agents, /Gentle AI/, `${language}: defers to Gentle AI`);
+    assert.match(agents, /ODD/, `${language}: names ODD`);
+    assert.equal(/tasks\/README\.md/.test(agents), false, `${language}: does not point at tasks/README.md`);
+  }
+});
+
 test('both workflows pin the same Node version, from one source', () => {
   const built = plan();
   const checks = built.files.get('.github/workflows/checks.yml');
