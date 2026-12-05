@@ -24,6 +24,12 @@ Remote branches delete themselves: the repository setting
 `delete_branch_on_merge` removes the head branch as soon as its pull request
 merges. That is GitHub's job, and no script here is needed for it.
 
+One thing follows the **default** branch, not this model: a pull request links to
+its issue, and closes it, only when its base is the repository default. If
+production is the default and work integrates on an integration branch, the
+Project's *Linked pull requests* column stays empty and issues are closed by
+hand. [github-project.md](github-project.md) has the table and the trade-off.
+
 Local branches cannot be deleted from GitHub — it cannot reach your disk. The
 `post-merge` hook does that: after every merge or pull it fetches with `--prune`
 and deletes the local branches already contained in `{{integrationBranch}}`. It
