@@ -18,3 +18,8 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          # Pinned on purpose. The action otherwise targets the repository's
+          # default branch, which is a different branch whenever production and
+          # integration are separate: it would then react to a push on this
+          # branch while opening its release pull request against the other one.
+          target-branch: main
