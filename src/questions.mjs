@@ -107,7 +107,7 @@ function autolinkProblem(value, answers, otherId) {
 
 export const LAYERS = [
   { id: 'docs', prompt: 'Documentation system: knowledge router, ADRs and a checker that runs in CI' },
-  { id: 'agents', prompt: 'Agent layer: entry document, skills convention and work-tracking convention' },
+  { id: 'agents', prompt: 'Agent layer: entry document and skills convention (defers work tracking to Gentle AI ODD)' },
   { id: 'github', prompt: 'GitHub layer: issue forms and pull request template' },
   { id: 'labels', prompt: 'Label taxonomy: type, status, priority and impact' },
   { id: 'project', prompt: 'GitHub Project: priority and impact fields, set up by script' },

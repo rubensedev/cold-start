@@ -25,6 +25,4 @@ export function build({ answers, add }) {
 
   add('agents', 'AGENTS.md', render(template(language, 'AGENTS.md'), vars, { file: 'AGENTS.md' }));
   add('agents', 'skills/README.md', template('skills/README.md'));
-  add('agents', 'tasks/README.md', template('tasks/README.md'));
-  add('agents', 'tasks/_template.md', render(template('tasks/_template.md'), vars, { file: 'tasks/_template.md' }));
 }

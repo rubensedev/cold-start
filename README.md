@@ -70,7 +70,7 @@ How the comparison works: the generated project carries `hot-start-gh.json` — 
 | Layer | Ships |
 | --- | --- |
 | `docs` | Knowledge router, knowledge doc, first ADR, and `tools/check-docs.mjs`, a dependency-free checker that fails when a document is unregistered or a link is broken |
-| `agents` | `AGENTS.md` entry point, skill registry convention, work-tracking convention with its template |
+| `agents` | `AGENTS.md` entry point and skill registry convention (no parallel work tracker; Gentle AI ODD owns that when present) |
 | `github` | Issue forms for features and bugs with pre-flight checks, and a pull request template |
 | `labels` | The label taxonomy — type, status, priority, impact — plus `tools/apply-labels.mjs` |
 | `project` | `tools/setup-project.mjs`, which creates a GitHub Project with `Priority` and `Impact` single-select fields, and the documented triage flow |
@@ -87,6 +87,7 @@ Each layer is optional. Turning one off stops generating its files: `upgrade` re
 - Not a framework or a runtime dependency. After scaffolding, the CLI is not imported by your app.
 - Not a configuration manager. It writes files once and can update the ones it owns.
 - Not multi-host. GitLab, Gitea and Bitbucket are out of scope; a layer that claims otherwise would be untested optimism.
+- Not a substitute for Gentle AI or ODD. Agent workflow orchestration and multi-session feature tracking belong there; this package does not ship a parallel tracker.
 
 ## Name, versioning and publication
 

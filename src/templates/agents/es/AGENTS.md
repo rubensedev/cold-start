@@ -43,9 +43,9 @@ Los hechos duraderos viven en documentos propios bajo `docs/`, nunca en comentar
 
 Los procedimientos reutilizables viven en `skills/<nombre>/SKILL.md`. Lee [skills/README.md](skills/README.md) antes de añadir uno, y carga el skill que corresponda al trabajo en lugar de improvisar el procedimiento.
 
-## Trabajo de varios pasos
+## Trabajo multi-sesión
 
-El trabajo que abarca más de una sesión recibe un documento bajo `tasks/`, escrito antes del primer cambio. Lee [tasks/README.md](tasks/README.md) para el formato y copia [tasks/_template.md](tasks/_template.md).
+Este paquete no entrega una convención de seguimiento de trabajo. Cuando Gentle AI está instalado, Organic Driven Development (ODD) es quien posee el seguimiento de implementaciones grandes multi-sesión. No inventes un tracker paralelo en este repositorio.
 
 ## Comandos
 
