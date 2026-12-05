@@ -17,6 +17,7 @@
  * Requires `gh` with the `repo` scope.
  */
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const APPROVED = 'status:approved';
 const NEEDS_TRIAGE = 'status:needs-triage';
@@ -30,6 +31,8 @@ function windowsSafe(args) {
   return args.map((arg) => (NEEDS_QUOTING.test(String(arg)) ? `"${String(arg).replace(/"/g, '\\"')}"` : arg));
 }
 
+// The default backend: run the real `gh`. Everything that talks to GitHub goes
+// through this wrapper so `main` can be handed a fake one by a test.
 function gh(args) {
   const result = spawnSync('gh', windowsSafe(args), { encoding: 'utf8', shell: process.platform === 'win32' });
   const stdout = (result.stdout || '').trim();
@@ -55,7 +58,7 @@ function usage() {
   );
 }
 
-function parseArgs(argv) {
+function parseArgs(argv, out, err) {
   const options = { issues: [], instruction: null, priority: null, impact: null, check: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -74,49 +77,51 @@ function parseArgs(argv) {
     } else if (arg === '--check') {
       options.check = true;
     } else if (arg === '--help' || arg === '-h') {
-      process.stdout.write(usage());
-      process.exit(0);
+      out.write(usage());
+      return { code: 0 };
     } else if (/^\d+$/.test(arg)) {
       options.issues.push(arg);
     } else {
-      process.stderr.write(`unknown argument: ${arg}\n\n${usage()}`);
-      process.exit(2);
+      err.write(`unknown argument: ${arg}\n\n${usage()}`);
+      return { code: 2 };
     }
   }
 
   if (!options.instruction || !options.instruction.trim()) {
-    process.stderr.write(
+    err.write(
       'refusing to approve without --instruction.\n' +
         'An approval has to quote the order that authorised it, or nobody can tell later\n' +
         'whether it came from a maintainer or from the agent that wanted to start.\n\n' +
         usage(),
     );
-    process.exit(2);
+    return { code: 2 };
   }
   if (options.issues.length === 0) {
-    process.stderr.write(`no issue numbers given\n\n${usage()}`);
-    process.exit(2);
+    err.write(`no issue numbers given\n\n${usage()}`);
+    return { code: 2 };
   }
   if (options.priority && !PRIORITIES.includes(options.priority)) {
-    process.stderr.write(`--priority must be one of ${PRIORITIES.join(', ')}\n`);
-    process.exit(2);
+    err.write(`--priority must be one of ${PRIORITIES.join(', ')}\n`);
+    return { code: 2 };
   }
   if (options.impact && !IMPACTS.includes(options.impact)) {
-    process.stderr.write(`--impact must be one of ${IMPACTS.join(', ')}\n`);
-    process.exit(2);
+    err.write(`--impact must be one of ${IMPACTS.join(', ')}\n`);
+    return { code: 2 };
   }
-  return options;
+  return { options, code: null };
 }
 
-function main() {
-  const options = parseArgs(process.argv.slice(2));
+export function main({ argv = process.argv.slice(2), gh: ghBackend = gh, out = process.stdout, err = process.stderr } = {}) {
+  const parsed = parseArgs(argv, out, err);
+  if (parsed.code !== null) return parsed.code;
+  const options = parsed.options;
   const pending = [];
   let failures = 0;
 
   for (const issue of options.issues) {
-    const view = gh(['issue', 'view', issue, '--json', 'number,state,title,labels']);
+    const view = ghBackend(['issue', 'view', issue, '--json', 'number,state,title,labels']);
     if (!view.ok) {
-      process.stderr.write(`cannot read issue #${issue}: ${view.stderr || view.error}\n`);
+      err.write(`cannot read issue #${issue}: ${view.stderr || view.error}\n`);
       failures += 1;
       continue;
     }
@@ -124,11 +129,11 @@ function main() {
     const labels = (data.labels ?? []).map((label) => label.name);
 
     if (data.state !== 'OPEN') {
-      process.stdout.write(`issue #${issue}: ${data.state}, left alone\n`);
+      out.write(`issue #${issue}: ${data.state}, left alone\n`);
       continue;
     }
     if (labels.includes(APPROVED)) {
-      process.stdout.write(`issue #${issue}: already approved, left alone\n`);
+      out.write(`issue #${issue}: already approved, left alone\n`);
       continue;
     }
 
@@ -144,7 +149,7 @@ function main() {
     // and no reader can tell which one is current.
     const otherStatuses = labels.filter((name) => name.startsWith('status:') && name !== APPROVED);
 
-    const edit = gh([
+    const edit = ghBackend([
       'issue',
       'edit',
       issue,
@@ -153,7 +158,7 @@ function main() {
       ...(otherStatuses.length > 0 ? ['--remove-label', otherStatuses.join(',')] : []),
     ]);
     if (!edit.ok) {
-      process.stderr.write(`cannot approve #${issue}: ${edit.stderr || edit.error}\n`);
+      err.write(`cannot approve #${issue}: ${edit.stderr || edit.error}\n`);
       failures += 1;
       continue;
     }
@@ -167,27 +172,27 @@ function main() {
         ? `Labels applied: ${add.join(', ')}`
         : `Label applied: ${add.join(', ')}`,
     ].join('\n');
-    const commented = gh(['issue', 'comment', issue, '--body', comment]);
+    const commented = ghBackend(['issue', 'comment', issue, '--body', comment]);
     if (!commented.ok) {
-      process.stderr.write(`approved #${issue}, but could not record the instruction: ${commented.stderr}\n`);
+      err.write(`approved #${issue}, but could not record the instruction: ${commented.stderr}\n`);
       failures += 1;
       continue;
     }
 
-    process.stdout.write(`issue #${issue}: approved and recorded\n`);
+    out.write(`issue #${issue}: approved and recorded\n`);
   }
 
   if (options.check) {
     if (pending.length === 0) {
-      process.stdout.write('approvals: nothing pending\n');
+      out.write('approvals: nothing pending\n');
       return failures === 0 ? 0 : 1;
     }
-    for (const item of pending) process.stdout.write(`pending: ${item}\n`);
-    process.stdout.write(`\n${pending.length} approval(s) pending. Re-run without --check to apply them.\n`);
+    for (const item of pending) out.write(`pending: ${item}\n`);
+    out.write(`\n${pending.length} approval(s) pending. Re-run without --check to apply them.\n`);
     return 2;
   }
 
   return failures === 0 ? 0 : 1;
 }
 
-process.exit(main());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main());

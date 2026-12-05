@@ -7,6 +7,7 @@
  * the whole maintenance procedure.
  */
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const LABELS = [
   { name: 'type:bug', color: 'd73a4a', description: 'Something behaves wrongly' },
@@ -38,7 +39,22 @@ function windowsSafe(args) {
   return args.map((arg) => (NEEDS_QUOTING.test(String(arg)) ? `"${String(arg).replace(/"/g, '\\"')}"` : arg));
 }
 
-function parseArgs(argv) {
+// The default backend: run the real `gh`. Everything that talks to GitHub goes
+// through this wrapper so `main` can be handed a fake one by a test.
+function gh(args) {
+  const result = spawnSync('gh', windowsSafe(args), { encoding: 'utf8', shell: process.platform === 'win32' });
+  return {
+    ok: !result.error && result.status === 0,
+    code: result.status,
+    stdout: result.stdout || '',
+    stderr: result.stderr || '',
+    error: result.error,
+  };
+}
+
+// Returns either the parsed options or the exit code that ends the run, so the
+// caller decides when the process stops.
+function parseArgs(argv, out, err) {
   const options = { repo: null, dryRun: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -50,18 +66,21 @@ function parseArgs(argv) {
     } else if (arg === '--dry-run') {
       options.dryRun = true;
     } else if (arg === '--help' || arg === '-h') {
-      process.stdout.write('Usage: node tools/apply-labels.mjs [--repo owner/name] [--dry-run]\n');
-      process.exit(0);
+      out.write('Usage: node tools/apply-labels.mjs [--repo owner/name] [--dry-run]\n');
+      return { code: 0 };
     } else {
-      process.stderr.write(`unknown argument: ${arg}\n`);
-      process.exit(2);
+      err.write(`unknown argument: ${arg}\n`);
+      return { code: 2 };
     }
   }
-  return options;
+  return { options, code: null };
 }
 
-function main() {
-  const options = parseArgs(process.argv.slice(2));
+export function main({ argv = process.argv.slice(2), gh: ghBackend = gh, out = process.stdout, err = process.stderr } = {}) {
+  const parsed = parseArgs(argv, out, err);
+  if (parsed.code !== null) return parsed.code;
+  const options = parsed.options;
+
   const baseArgs = ['label', 'create'];
   if (options.repo) baseArgs.push('--repo', options.repo);
 
@@ -71,32 +90,33 @@ function main() {
   for (const label of LABELS) {
     const args = [...baseArgs, label.name, '--color', label.color, '--description', label.description, '--force'];
     if (options.dryRun) {
-      process.stdout.write(`would apply: ${label.name}\n`);
+      out.write(`would apply: ${label.name}\n`);
       continue;
     }
-    const result = spawnSync('gh', windowsSafe(args), { encoding: 'utf8', shell: process.platform === 'win32' });
-    if (result.error || result.status !== 0) {
+    const result = ghBackend(args);
+    if (!result.ok) {
       const detail = (result.stderr || result.stdout || String(result.error || '')).trim();
       failures.push({ name: label.name, detail });
-      process.stderr.write(`failed: ${label.name} — ${detail}\n`);
+      err.write(`failed: ${label.name} — ${detail}\n`);
     } else {
       applied += 1;
-      process.stdout.write(`applied: ${label.name}\n`);
+      out.write(`applied: ${label.name}\n`);
     }
   }
 
   if (options.dryRun) {
-    process.stdout.write(`dry run: ${LABELS.length} label(s) would be applied\n`);
-    return;
+    out.write(`dry run: ${LABELS.length} label(s) would be applied\n`);
+    return 0;
   }
 
-  process.stdout.write(`labels: ${applied} applied, ${failures.length} failed\n`);
+  out.write(`labels: ${applied} applied, ${failures.length} failed\n`);
   if (failures.length > 0) {
     if (failures.some((failure) => /auth|scope|not found/i.test(failure.detail))) {
-      process.stderr.write('hint: check that `gh auth status` succeeds and that the token can administer this repository\n');
+      err.write('hint: check that `gh auth status` succeeds and that the token can administer this repository\n');
     }
-    process.exit(1);
+    return 1;
   }
+  return 0;
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main());
