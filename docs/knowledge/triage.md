@@ -81,3 +81,30 @@ gh issue edit 42 --add-label status:approved --remove-label status:needs-triage 
 To change how intake behaves, edit the `labels:` key in the issue form, or the
 `triage` workflow. Both are files in this repository precisely so that intake
 policy is reviewable.
+
+## Who may approve, and what the approval has to leave behind
+
+Approval is a decision, not a label. Two people can make it:
+
+- **A maintainer, in the interface.** A label and a comment, as usual.
+- **An agent, on an explicit order.** "Approved", "go ahead", "continue", "do
+  all the issues" — an order in words is enough to start, and it is not enough
+  to prove anything later. So the agent applies the transition *and* records the
+  sentence it acted on:
+
+  ```bash
+  node tools/approve-issue.mjs 13 14 --instruction "adelante, haz todos los issues" --priority P2
+  ```
+
+  The tool refuses to run without `--instruction`. That is the whole point: an
+  approval nobody can source is indistinguishable from an agent that talked
+  itself into starting.
+
+What an order does **not** authorise: approving issues it did not name or imply,
+lifting a block, or starting work whose issue is still `status:needs-triage`
+because nobody has looked at it. An ambiguous order gets one question, not a
+guess.
+
+An agent never approves on its own initiative — not after a merged pull request,
+not because the issue looks small, not because its own plan says so. If the
+human said nothing, the answer is `status:needs-triage`.
