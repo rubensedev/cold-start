@@ -72,11 +72,23 @@ closed issue still shows another status, that is the toggle to check.
 ## What the board cannot show you
 
 The **Linked pull requests** column comes from GitHub's own issue ↔ pull request
-link, and that link is created when a pull request with a closing keyword is
-merged into the **default branch**. A repository that merges into an integration
-branch and closes issues by hand keeps the column empty no matter how many pull
-requests the issue has: the issue timeline records the cross-references, the
-Project field does not.
+link, and that link only exists for pull requests whose base is the repository's
+**default branch**. It is not about merging: an open pull request that names an
+issue and targets the default branch is already linked, and a merged one that
+targeted another branch never is.
 
-To populate it, link the pull request from the issue's Development panel, or let
-the release merge into the default branch do the closing.
+That makes the column a consequence of a convention, not of a setting:
+
+| Convention | Linked pull requests | Issues close themselves |
+| --- | --- | --- |
+| The **default branch is the integration branch** (`develop`) | Populated | Yes, with a closing keyword |
+| The **default branch is production** (`main`) and work integrates on `develop` | Empty | No: close the issue by hand, or let the release merge do it |
+
+Both are legitimate. The first buys a board that explains itself; the second
+buys a production branch that never receives unplanned work. Pick one on
+purpose — `gh repo edit --default-branch <branch>` moves the landing branch, and
+the table above is the whole cost.
+
+If you keep production as the default and want the column, link the pull request
+from the issue's Development panel. GitHub exposes no API for that link, so no
+script here can do it for you.
