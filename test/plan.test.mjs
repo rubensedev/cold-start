@@ -172,8 +172,10 @@ test('the labels layer marks every new issue as awaiting triage, and never appro
 
   // A workflow that never runs, or runs without permission, proves nothing. The
   // grep above would still pass in both cases.
-  assert.match(workflow, /on:\n {2}issues:\n {4}types: \[opened\]/, 'it is triggered by a newly opened issue');
-  assert.match(workflow, /permissions:\n {2}issues: write/, 'it may edit the issue it is marking');
+  // Line endings are whatever the template was checked out with, so these
+  // assertions tolerate CRLF: the same file may be generated on either platform.
+  assert.match(workflow, /on:\r?\n {2}issues:\r?\n {4}types: \[opened\]/, 'it is triggered by a newly opened issue');
+  assert.match(workflow, /permissions:\r?\n {2}issues: write/, 'it may edit the issue it is marking');
   assert.match(workflow, /\$\{\{ secrets\.GITHUB_TOKEN \}\}/, 'the token expression survived rendering untouched');
   assert.match(workflow, /\$\{\{ github\.event\.issue\.number \}\}/, 'the issue expression survived rendering untouched');
   assert.match(workflow, /gh label create "status:needs-triage"/, 'the label is created when the repository lacks it');

@@ -19,6 +19,12 @@ jobs:
   needs-triage:
     name: mark the issue as awaiting triage
     runs-on: ubuntu-latest
+    env:
+      # GITHUB_TOKEN cannot read or write a Projects v2 board: that needs the
+      # `project` scope, which no workflow token has. Create a token with it,
+      # store it as PROJECT_TOKEN, and this step starts working. Without it the
+      # step is skipped and `node tools/setup-project.mjs --sync` catches up.
+      PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
     steps:
       - name: ensure the label exists
         env:
@@ -32,3 +38,19 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
         run: gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
+
+      - name: add the issue to the board
+        if: env.PROJECT_TOKEN != ''
+        env:
+          REPO: ${{ github.repository }}
+          URL: ${{ github.event.issue.html_url }}
+          TITLE: 'hot-start-gh triage'
+        run: |
+          export GH_TOKEN="$PROJECT_TOKEN"
+          OWNER="${REPO%%/*}"
+          NUMBER=$(gh project list --owner "$OWNER" --format json --limit 100 | jq -r --arg t "$TITLE" '.projects[] | select(.title == $t) | .number')
+          if [ -z "$NUMBER" ]; then
+            echo "no project titled "$TITLE"; run node tools/setup-project.mjs"
+            exit 0
+          fi
+          gh project item-add "$NUMBER" --owner "$OWNER" --url "$URL"
