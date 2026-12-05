@@ -6,6 +6,7 @@ This file is the entry point for anyone — human or agent — changing this rep
 
 1. [docs/index.md](docs/index.md) — the knowledge router. It maps every question to the one document that owns it.
 2. The task document for the work you are doing, if there is one.
+3. [docs/knowledge/github-setup.md](docs/knowledge/github-setup.md) — the ordered checklist for the GitHub setup, including the browser step no script can do. If you cannot complete that step, hand it to the human explicitly; never skip it silently.
 
 Do not explore the repository to guess where a policy lives. If the router cannot answer your question, that is a defect in the router: add the row and the document.
 

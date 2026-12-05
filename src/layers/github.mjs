@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { taxonomyVars } from '../questions.mjs';
 import { render } from '../render.mjs';
 
 const template = (path) => readFileSync(new URL(`../templates/github/${path}`, import.meta.url), 'utf8');
 
-function labelsSection(answers) {
+function labelsSection(answers, taxonomy) {
   if (!answers.layers?.labels) {
     return 'This base does not manage labels. Define your own taxonomy and describe it here, so a newcomer can triage without asking.';
   }
@@ -14,8 +15,8 @@ function labelsSection(answers) {
     '| --- | --- |',
     '| Type | `type:bug`, `type:feature`, `type:docs`, `type:refactor`, `type:chore`, `type:breaking-change` |',
     '| Status | `status:needs-triage`, `status:in-review`, `status:approved`, `status:blocked` |',
-    '| Priority | `priority:P0`, `priority:P1`, `priority:P2`, `priority:P3` |',
-    '| Impact | `impact:user-facing`, `impact:internal` |',
+    `| Priority | ${taxonomy.priorityLabels} |`,
+    `| Impact | ${taxonomy.impactLabels} |`,
     '| Size | `size:exception` |',
     '',
     '`status:approved` and `size:exception` are protected: only a maintainer applies them, and never as a side effect of another request.',
@@ -35,10 +36,19 @@ function commandList(answers) {
 }
 
 export function build({ answers, add }) {
-  const vars = { ...answers, labelsSection: labelsSection(answers), commands: commandList(answers) };
+  const taxonomy = taxonomyVars(answers);
+  const vars = {
+    ...answers,
+    ...taxonomy,
+    labelsSection: labelsSection(answers, taxonomy),
+    commands: commandList(answers),
+  };
+  const form = (name) => render(template(`.github/ISSUE_TEMPLATE/${name}`), vars, { file: `.github/ISSUE_TEMPLATE/${name}` });
 
-  add('github', '.github/ISSUE_TEMPLATE/feature_request.yml', template('.github/ISSUE_TEMPLATE/feature_request.yml'));
-  add('github', '.github/ISSUE_TEMPLATE/bug_report.yml', template('.github/ISSUE_TEMPLATE/bug_report.yml'));
+  // The forms carry the ranking a new issue arrives with, so intake never has
+  // to invent one: the same configured default the triage workflow applies.
+  add('github', '.github/ISSUE_TEMPLATE/feature_request.yml', form('feature_request.yml'));
+  add('github', '.github/ISSUE_TEMPLATE/bug_report.yml', form('bug_report.yml'));
   add('github', '.github/ISSUE_TEMPLATE/config.yml', template('.github/ISSUE_TEMPLATE/config.yml'));
   add('github', '.github/PULL_REQUEST_TEMPLATE.md', template('.github/PULL_REQUEST_TEMPLATE.md'));
   add('github', 'CONTRIBUTING.md', render(template('CONTRIBUTING.md'), vars, { file: 'CONTRIBUTING.md' }));

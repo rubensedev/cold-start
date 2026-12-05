@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYERS, QUESTIONS, askAnswers, layerDefaults, resolveDefaults, validateAnswers, visibleQuestions } from '../src/questions.mjs';
+import {
+  LAYERS,
+  QUESTIONS,
+  askAnswers,
+  layerDefaults,
+  levelList,
+  levelLiteral,
+  resolveDefaults,
+  validateAnswers,
+  visibleQuestions,
+} from '../src/questions.mjs';
 
 test('every layer is enabled by default, so pressing enter yields a working project', () => {
   const defaults = layerDefaults();
@@ -73,6 +83,72 @@ test('the questionnaire asks only what is still missing, and follows the answers
   assert.equal(asked.includes('language'), false);
   assert.equal(asked.includes('projectTitle'), false, 'the Project title disappears with its layer');
   assert.equal(answers.layers.project, false);
+});
+
+test('the taxonomy levels are answers, not constants', () => {
+  const byId = Object.fromEntries(QUESTIONS.map((question) => [question.id, question]));
+
+  const expected = [
+    ['priorityLevels', 'priority-levels', 'P0,P1,P2,P3'],
+    ['impactLevels', 'impact-levels', 'user-facing,internal'],
+    ['defaultPriority', 'default-priority', 'P2'],
+    ['defaultImpact', 'default-impact', 'internal'],
+  ];
+
+  for (const [id, flag, fallback] of expected) {
+    assert.ok(byId[id], `${id} is asked`);
+    assert.equal(byId[id].flag, flag, `${id} has its own flag`);
+    assert.equal(byId[id].type, 'text', `${id} is a comma-separated text answer`);
+    assert.equal(byId[id].default, fallback, `${id} defaults to the value the taxonomy shipped with`);
+  }
+});
+
+test('the level questions exist only while the taxonomy does', () => {
+  const ids = ['priorityLevels', 'impactLevels', 'defaultPriority', 'defaultImpact'];
+
+  for (const labels of [true, false]) {
+    const visible = visibleQuestions(resolveDefaults({ name: 'demo', layers: { labels } })).map((question) => question.id);
+    for (const id of ids) {
+      assert.equal(visible.includes(id), labels, `${id} is asked when the labels layer is ${labels}`);
+    }
+  }
+});
+
+test('a comma-separated answer becomes the levels it names', () => {
+  assert.deepEqual(levelList(' P0, P1 ,P2, '), ['P0', 'P1', 'P2']);
+  assert.deepEqual(levelList(''), []);
+  assert.deepEqual(levelList(undefined), []);
+  assert.equal(levelLiteral('P0, P1'), '["P0","P1"]', 'a generated script can build one label per level');
+});
+
+test('a default outside the levels it belongs to is refused', () => {
+  const priority = resolveDefaults({ name: 'demo', priorityLevels: 'P0,P1', defaultPriority: 'P2' });
+  assert.deepEqual(validateAnswers(priority), ['defaultPriority: "P2" is not one of P0, P1']);
+
+  const impact = resolveDefaults({ name: 'demo', impactLevels: 'user-facing', defaultImpact: 'internal' });
+  assert.deepEqual(validateAnswers(impact), ['defaultImpact: "internal" is not one of user-facing']);
+});
+
+test('renaming the levels carries the matching defaults with it', () => {
+  const answers = resolveDefaults({
+    name: 'demo',
+    priorityLevels: 'urgent,normal,low',
+    defaultPriority: 'normal',
+    impactLevels: 'customer,internal',
+    defaultImpact: 'customer',
+  });
+  assert.deepEqual(validateAnswers(answers), []);
+});
+
+test('a level list is a list of unique single tokens', () => {
+  const duplicate = validateAnswers(resolveDefaults({ name: 'demo', priorityLevels: 'P0, P0' }));
+  assert.match(duplicate.join('\n'), /priorityLevels: "P0" is listed twice/);
+
+  const spaced = validateAnswers(resolveDefaults({ name: 'demo', impactLevels: 'user facing,internal' }));
+  assert.match(spaced.join('\n'), /impactLevels: "user facing" has whitespace; a level is a single token/);
+
+  const empty = validateAnswers(resolveDefaults({ name: 'demo', priorityLevels: ',' }));
+  assert.match(empty.join('\n'), /priorityLevels: name at least one level/);
 });
 
 test('a question revealed by an earlier answer is asked in the same run', async () => {

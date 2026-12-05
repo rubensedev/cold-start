@@ -4,9 +4,11 @@ name: triage
 # the form declares them. An issue opened from the command line, from an agent or
 # from the API arrives bare: none of those paths read the form.
 #
-# This marks every new issue as awaiting triage, and nothing else. It must never
-# add `status:approved`: approval is the gate that authorises work, and a gate
-# that closes itself is not a gate.
+# This marks every new issue as awaiting triage and gives it the default
+# ranking, `priority:{{defaultPriority}}` and `impact:{{defaultImpact}}`, so nothing
+# has to invent a ranking at intake. It does nothing else. It must never add
+# `status:approved`: approval is the gate that authorises work, and a gate that
+# closes itself is not a gate.
 
 on:
   issues:
@@ -32,7 +34,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: gh label create "status:needs-triage" --repo "$REPO" --color fbca04 --description "Awaiting triage" --force
 
-      - name: add it to the new issue, unless it already carries a status
+      - name: add the status and the default ranking, unless it already carries a status
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -46,5 +48,8 @@ jobs:
             echo "already carries $STATUS; leaving it alone"
             exit 0
           fi
-          gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
+          # The ranking is only the intake value: a maintainer assigns the
+          # priority the issue deserves during triage. Never `status:approved`.
+          gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage" \
+            --add-label "priority:{{defaultPriority}}" --add-label "impact:{{defaultImpact}}"
 {{projectBlock}}

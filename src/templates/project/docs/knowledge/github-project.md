@@ -1,11 +1,11 @@
 # GitHub Project
 
-The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:P1` and `priority:P3` from coexisting on the same issue.
+The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:{{priorityFirst}}` and `priority:{{priorityLast}}` from coexisting on the same issue.
 
 | Field | Options | Meaning |
 | --- | --- | --- |
-| `Priority` | P0, P1, P2, P3 | How much it matters, in the ranking documented in [triage.md](triage.md) |
-| `Impact` | user-facing, internal | Who notices the change |
+| `Priority` | {{priorityOptions}} | How much it matters, in the ranking documented in [triage.md](triage.md) |
+| `Impact` | {{impactOptions}} | Who notices the change |
 
 ## Which one wins
 
@@ -35,14 +35,19 @@ gh project field-list <number> --owner <login>
 
 ## The whole triage setup, in order
 
+The order is owned by [github-setup.md](github-setup.md): that is the checklist
+to follow, including the two steps no script can run. In short, and in that
+order:
+
 ```bash
 gh auth refresh -s project                                  # once, if the token lacks project
+node tools/setup-hooks.mjs                                  # the git hooks
 node tools/apply-labels.mjs                                 # the taxonomy: type, status, priority, impact
 node tools/setup-project.mjs --sync                         # the Project, its two fields, and the open issues
 node tools/setup-branches.mjs                               # the integration branch and its protection
 ```
 
-Three scripts, each idempotent, each safe to re-run after editing its table. In
+Four scripts, each idempotent, each safe to re-run after editing its table. In
 that order, because the Project mirrors labels that have to exist first.
 
 ## Getting new issues onto the board

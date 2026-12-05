@@ -28,7 +28,7 @@ Every issue carries four facts: what kind of work it is, whether it may be start
 | --- | --- |
 | `priority:P0` | Data loss, a security exposure, or a user who cannot work at all. Reserved: nothing else qualifies. |
 | `priority:P1` | Important and time-sensitive; it displaces other planned work. |
-| `priority:P2` | Normal work. This is the default for anything approved. |
+| `priority:P2` | Normal work. |
 | `priority:P3` | Worth doing eventually; it should never displace P1 or P2. |
 
 ## Impact
@@ -41,6 +41,12 @@ Every issue carries four facts: what kind of work it is, whether it may be start
 ## Size
 
 `size:exception` marks a pull request approved to exceed the review budget. Maintainer-only.
+
+## Defaults
+
+A new issue arrives ranked `priority:P2` and `impact:internal`, because that is what the intake files declare. The forms set it, and the `triage` workflow sets it on an issue opened without a form, so nobody has to invent a ranking before they can think about the work.
+
+That is the intake value, not the triage decision: the maintainer still assigns the priority each issue actually deserves, and moves or removes the default as the evidence warrants. The default ranks the issue and does nothing else — it never authorises work, because only `status:approved` does, and nothing applies that automatically.
 
 ## Ranking
 
@@ -56,9 +62,9 @@ Impact breaks ties: `impact:user-facing` before `impact:internal` at the same pr
 
 **Priority never authorises work.** Only `status:approved` does. An urgent issue that nobody approved is still not yours to start, and an approved issue that nobody prioritised is still approved.
 
-**Labels are flat strings, so they can contradict each other.** Nothing prevents `priority:P1` and `priority:P3` from coexisting. If a Project field owns the same axis, the field wins and the label is corrected; if labels are the only record, the contradiction is a defect to fix on sight.
+**Labels are flat strings, so they can contradict each other.** Nothing prevents `priority:P0` and `priority:P3` from coexisting. If a Project field owns the same axis, the field wins and the label is corrected; if labels are the only record, the contradiction is a defect to fix on sight.
 
-The taxonomy is applied with `node tools/apply-labels.mjs`, which is idempotent: running it again corrects drift instead of failing.
+The taxonomy is applied with `node tools/apply-labels.mjs`, which is idempotent: running it again corrects drift instead of failing, and it removes the labels GitHub creates by default so that one vocabulary remains.
 
 ## Where the status comes from
 
