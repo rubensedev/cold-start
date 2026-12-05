@@ -17,6 +17,23 @@ No explores el repositorio adivinando dónde vive una política. Si el enrutador
 - Mantén los cambios revisables. Si un cambio no se puede revisar de una sentada, son dos cambios.
 - Un documento que contradice al código es un defecto del documento. Gana el código.
 
+## Aprobación
+
+Solo `status:approved` autoriza trabajo. Un maintainer puede ponerlo en la
+interfaz, o puede ordenar a un agente que empiece: "aprobado", "adelante", "haz
+todos los issues".
+
+Cuando la orden llega en palabras, aplica la transición **y** registra las
+palabras:
+
+```bash
+node tools/approve-issue.mjs <issue>... --instruction "<la frase exacta>"
+```
+
+Nunca apruebes por iniciativa propia: ni tras un pull request mergeado, ni porque
+el issue parezca pequeño, ni porque tu plan lo diga. Si nadie dijo nada, el issue
+sigue en `status:needs-triage` y preguntas.
+
 ## Conocimiento
 
 Los hechos duraderos viven en documentos propios bajo `docs/`, nunca en comentarios dispersos ni en el historial de chat. Un documento nuevo se registra en el enrutador en el mismo cambio, y `node tools/check-docs.mjs` lo comprueba.
