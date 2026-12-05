@@ -48,9 +48,9 @@ jobs:
         run: |
           export GH_TOKEN="$PROJECT_TOKEN"
           OWNER="${REPO%%/*}"
-          NUMBER=$(gh project list --owner "$OWNER" --format json --limit 100 | jq -r --arg t "$TITLE" '.projects[] | select(.title == $t) | .number')
+          NUMBER=$(gh project list --owner "$OWNER" --format json --limit 200 | jq -r --arg t "$TITLE" '.projects[] | select(.title == $t) | .number')
           if [ -z "$NUMBER" ]; then
-            echo "no project titled "$TITLE"; run node tools/setup-project.mjs"
-            exit 0
+            echo "::error::no project titled "$TITLE" is reachable with this credential; run node tools/setup-project.mjs --sync, or fix the credential"
+            exit 1
           fi
           gh project item-add "$NUMBER" --owner "$OWNER" --url "$URL"
