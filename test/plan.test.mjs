@@ -197,6 +197,22 @@ test('the labels layer ships an approval tool that cannot run without the order 
   assert.match(agents, /status:needs-triage/, 'the agent entry document states the default');
 });
 
+test('both workflows pin the same Node version, from one source', () => {
+  const built = plan();
+  const checks = built.files.get('.github/workflows/checks.yml');
+  const docs = built.files.get('.github/workflows/docs.yml');
+  assert.match(checks, /node-version: '20'/, 'checks.yml pins the version package.json declares');
+  assert.match(docs, /node-version: '20'/, 'docs.yml pins the same version as checks.yml');
+});
+
+test('checks still pins Node when there is no package manager to install with', () => {
+  const built = plan({ packageManager: 'none' });
+  const checks = built.files.get('.github/workflows/checks.yml');
+  assert.match(checks, /actions\/setup-node@v4/, 'a test command still needs a pinned Node');
+  assert.match(checks, /node-version: '20'/);
+  assert.equal(/npm install|pnpm install|yarn install/.test(checks), false, 'there is nothing to install');
+});
+
 test('the release workflow pins the branch it releases, instead of following the default', () => {
   const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
     baseVersion: '0.2.0',
