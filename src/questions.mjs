@@ -6,6 +6,91 @@
 
 const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 
+/**
+ * The values a comma-separated answer names. Trimmed, because it is typed by
+ * hand, and without empties, because a trailing comma is not a level.
+ */
+export function levelList(value) {
+  return String(value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+}
+
+/**
+ * The same list as an array literal, so a generated script can build one label
+ * or one field option per level instead of inventing the levels itself.
+ */
+export function levelLiteral(value) {
+  return JSON.stringify(levelList(value));
+}
+
+/**
+ * The taxonomy this base shipped with. A layer can be enabled without the labels
+ * layer — a Project still has to offer some options — so these are the values
+ * used when the questions that own them were never asked.
+ */
+export const SHIPPED_LEVELS = {
+  priorityLevels: 'P0,P1,P2,P3',
+  impactLevels: 'user-facing,internal',
+  defaultPriority: 'P2',
+  defaultImpact: 'internal',
+};
+
+/**
+ * The four taxonomy answers, with the shipped values standing in for any that
+ * were never asked because the layers that ask them are off.
+ */
+export function taxonomyAnswers(answers = {}) {
+  const resolved = {};
+  for (const [id, fallback] of Object.entries(SHIPPED_LEVELS)) {
+    const value = answers[id];
+    const empty = value === undefined || value === null || String(value).trim() === '';
+    resolved[id] = empty ? fallback : value;
+  }
+  return resolved;
+}
+
+/*
+ * The variables every layer that names the taxonomy needs: the configured
+ * levels, the same levels as an array literal for a generated script, the
+ * options of a single-select field, the labels of a table cell, and the two
+ * ends of the ranking. Computed once, so three layers cannot disagree.
+ */
+export function taxonomyVars(answers = {}) {
+  const taxonomy = taxonomyAnswers(answers);
+  const priorityLevels = levelList(taxonomy.priorityLevels);
+  const impactLevels = levelList(taxonomy.impactLevels);
+  return {
+    ...taxonomy,
+    priorityLevelsJson: levelLiteral(taxonomy.priorityLevels),
+    impactLevelsJson: levelLiteral(taxonomy.impactLevels),
+    priorityLabels: priorityLevels.map((level) => `\`priority:${level}\``).join(', '),
+    impactLabels: impactLevels.map((level) => `\`impact:${level}\``).join(', '),
+    priorityOptions: priorityLevels.join(', '),
+    impactOptions: impactLevels.join(', '),
+    priorityFirst: priorityLevels[0] ?? '',
+    priorityLast: priorityLevels[priorityLevels.length - 1] ?? '',
+  };
+}
+
+function levelProblem(value) {
+  const levels = levelList(value);
+  if (levels.length === 0) return 'name at least one level';
+  const spaced = levels.find((level) => /\s/.test(level));
+  if (spaced) return `"${spaced}" has whitespace; a level is a single token`;
+  const duplicate = levels.find((level, index) => levels.indexOf(level) !== index);
+  if (duplicate) return `"${duplicate}" is listed twice`;
+  return null;
+}
+
+function memberProblem(value, answers, levelsId) {
+  const levels = levelList(answers[levelsId]);
+  // An empty list is reported on the list itself, not twice for its default.
+  if (levels.length === 0) return null;
+  return levels.includes(String(value).trim()) ? null : `"${value}" is not one of ${levels.join(', ')}`;
+}
+
 export const LAYERS = [
   { id: 'docs', prompt: 'Documentation system: knowledge router, ADRs and a checker that runs in CI' },
   { id: 'agents', prompt: 'Agent layer: entry document, skills convention and work-tracking convention' },
@@ -104,6 +189,45 @@ export const QUESTIONS = [
     prompt: layer.prompt,
     default: true,
   })),
+  // The taxonomy is configurable, but it is still one taxonomy: the levels are
+  // named once here and every generated file — labels, forms, Project fields,
+  // the triage document — is built from the same names.
+  {
+    id: 'priorityLevels',
+    flag: 'priority-levels',
+    type: 'text',
+    prompt: 'Priority levels, highest first (comma-separated)',
+    default: SHIPPED_LEVELS.priorityLevels,
+    when: (answers) => answers.layers?.labels === true,
+    validate: (value) => levelProblem(value),
+  },
+  {
+    id: 'impactLevels',
+    flag: 'impact-levels',
+    type: 'text',
+    prompt: 'Impact levels (comma-separated)',
+    default: SHIPPED_LEVELS.impactLevels,
+    when: (answers) => answers.layers?.labels === true,
+    validate: (value) => levelProblem(value),
+  },
+  {
+    id: 'defaultPriority',
+    flag: 'default-priority',
+    type: 'text',
+    prompt: 'Priority a new issue arrives with, until triage sets the right one',
+    default: SHIPPED_LEVELS.defaultPriority,
+    when: (answers) => answers.layers?.labels === true,
+    validate: (value, answers) => memberProblem(value, answers, 'priorityLevels'),
+  },
+  {
+    id: 'defaultImpact',
+    flag: 'default-impact',
+    type: 'text',
+    prompt: 'Impact a new issue arrives with, until triage sets the right one',
+    default: SHIPPED_LEVELS.defaultImpact,
+    when: (answers) => answers.layers?.labels === true,
+    validate: (value, answers) => memberProblem(value, answers, 'impactLevels'),
+  },
   {
     id: 'requireIssueReference',
     flag: 'require-issue',
@@ -230,7 +354,9 @@ export function validateAnswers(answers) {
       continue;
     }
     if (typeof question.validate === 'function') {
-      const problem = question.validate(value);
+      // The whole answer set is passed: a default only means something next to
+      // the levels it is supposed to belong to.
+      const problem = question.validate(value, answers);
       if (problem) problems.push(`${question.id}: ${problem}`);
     }
     if (question.type === 'select' && !question.choices.includes(value)) {

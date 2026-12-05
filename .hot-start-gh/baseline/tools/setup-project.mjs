@@ -15,8 +15,8 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const FIELDS = [
-  { name: 'Priority', options: ['P0', 'P1', 'P2', 'P3'] },
-  { name: 'Impact', options: ['user-facing', 'internal'] },
+  { name: 'Priority', options: ["P0","P1","P2","P3"] },
+  { name: 'Impact', options: ["user-facing","internal"] },
 ];
 
 const DEFAULT_TITLE = 'hot-start-gh triage';

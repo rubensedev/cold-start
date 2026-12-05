@@ -149,9 +149,17 @@ test('apply-labels gives every label its colour, description and force flag', as
 
     assert.equal(code, 0);
     assert.equal(err.text(), '');
-    assert.equal(gh.calls.length, 17, 'the whole taxonomy is applied');
+
+    // Two operations on one vocabulary: the taxonomy is created, and the labels
+    // GitHub creates in every repository are deleted so only one remains.
+    const creates = gh.calls.filter(({ args }) => args[1] === 'create');
+    const deletes = gh.calls.filter(({ args }) => args[1] === 'delete');
+    assert.equal(creates.length, 17, 'the whole taxonomy is applied');
+    assert.equal(deletes.length, 9, 'the built-in labels are removed');
+    assert.equal(creates.length + deletes.length, gh.calls.length, 'nothing else is asked of gh');
+
     const names = new Set();
-    for (const { args } of gh.calls) {
+    for (const { args } of creates) {
       assert.deepEqual(args.slice(0, 3), ['label', 'create', args[2]]);
       assert.match(args[2], /^(type|status|priority|impact|size):/, `${args[2]} is a taxonomy label`);
       assert.equal(args.length, 8, `${args[2]} carries exactly name, colour, description and force`);
@@ -163,7 +171,15 @@ test('apply-labels gives every label its colour, description and force flag', as
       names.add(args[2]);
     }
     assert.equal(names.size, 17, 'no label is applied twice');
+
+    for (const { args } of deletes) {
+      assert.equal(args[0], 'label', `${args[2]} is a label operation`);
+      assert.equal(args.length, 4, `${args[2]} is deleted by name, with nothing to configure`);
+      assert.match(args[2], /^[a-z][a-z ]*$/, `${args[2]} is a GitHub default, not a taxonomy label`);
+    }
+
     assert.match(out.text(), /labels: 17 applied, 0 failed/);
+    assert.match(out.text(), /built-in labels: 9 removed, 0 already absent, 0 failed/);
   });
 });
 
@@ -178,7 +194,11 @@ test('apply-labels exits 1 when one label cannot be applied', async () => {
     assert.equal(code, 1);
     assert.match(err.text(), /failed: type:bug — HTTP 403/);
     assert.match(out.text(), /labels: 16 applied, 1 failed/);
-    assert.equal(gh.calls.length, 17, 'one failure does not stop the rest of the taxonomy');
+    assert.equal(
+      gh.calls.filter(({ args }) => args[1] === 'create').length,
+      17,
+      'one failure does not stop the rest of the taxonomy',
+    );
   });
 });
 

@@ -1,6 +1,6 @@
 # GitHub Project
 
-The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:P1` and `priority:P3` from coexisting on the same issue.
+The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:P0` and `priority:P3` from coexisting on the same issue.
 
 | Field | Options | Meaning |
 | --- | --- | --- |

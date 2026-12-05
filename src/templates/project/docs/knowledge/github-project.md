@@ -1,11 +1,11 @@
 # GitHub Project
 
-The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:P1` and `priority:P3` from coexisting on the same issue.
+The Project holds two single-select fields that labels alone cannot enforce, because labels are flat strings and nothing stops `priority:{{priorityFirst}}` and `priority:{{priorityLast}}` from coexisting on the same issue.
 
 | Field | Options | Meaning |
 | --- | --- | --- |
-| `Priority` | P0, P1, P2, P3 | How much it matters, in the ranking documented in [triage.md](triage.md) |
-| `Impact` | user-facing, internal | Who notices the change |
+| `Priority` | {{priorityOptions}} | How much it matters, in the ranking documented in [triage.md](triage.md) |
+| `Impact` | {{impactOptions}} | Who notices the change |
 
 ## Which one wins
 

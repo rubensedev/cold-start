@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { buildPlan, LAYER_BUILDERS, PlanError } from '../src/plan.mjs';
 import { LAYERS, QUESTIONS, resolveDefaults } from '../src/questions.mjs';
 import { readFileSync } from 'node:fs';
@@ -18,6 +22,55 @@ function plan(overrides = {}) {
 function templateText(layer, path) {
   return readFileSync(new URL(`../src/templates/${layer}/${path}`, import.meta.url), 'utf8');
 }
+
+/**
+ * The generated tools take their backend by injection, so the behaviour this
+ * file asserts is observed by running the generated script, never by reading
+ * the template that produced it.
+ */
+async function generatedMain(relPath, overrides = {}) {
+  const source = buildPlan(answers(overrides), { baseVersion: VERSION }).files.get(relPath);
+  assert.ok(source, `${relPath} is part of the generated plan`);
+  const dir = await mkdtemp(join(tmpdir(), 'hot-start-gh-plan-'));
+  try {
+    const file = join(dir, 'tool.mjs');
+    await writeFile(file, source, 'utf8');
+    const module = await import(pathToFileURL(file).href);
+    assert.equal(typeof module.main, 'function', `${relPath} exports main`);
+    return module.main;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+function capture() {
+  const chunks = [];
+  return {
+    write(text) {
+      chunks.push(String(text));
+      return true;
+    },
+    text() {
+      return chunks.join('');
+    },
+  };
+}
+
+const okResult = (data) => ({ ok: true, code: 0, stdout: typeof data === 'string' ? data : JSON.stringify(data), stderr: '' });
+
+// The labels GitHub creates in every new repository. They duplicate this
+// taxonomy under different names, so the taxonomy replaces them.
+const GITHUB_DEFAULTS = [
+  'bug',
+  'documentation',
+  'duplicate',
+  'enhancement',
+  'good first issue',
+  'help wanted',
+  'invalid',
+  'question',
+  'wontfix',
+];
 
 test('the plan needs the version that produced it', () => {
   assert.throws(() => buildPlan(answers(), {}), PlanError);
@@ -84,6 +137,10 @@ test('every question changes at least one generated file', () => {
     buildCommand: 'make build',
     projectTitle: 'Another title',
     requireIssueReference: false,
+    priorityLevels: 'P0,P1,P2',
+    impactLevels: 'internal,user-facing',
+    defaultPriority: 'P1',
+    defaultImpact: 'user-facing',
   };
 
   const base = plan();
@@ -261,4 +318,206 @@ test('the release workflow pins the branch it releases, instead of following the
 
   const doc = generated.files.get('docs/knowledge/releases.md');
   assert.match(doc, /target-branch/, 'the documentation explains why it is pinned');
+});
+
+test('apply-labels builds the taxonomy from the configured levels and removes the GitHub defaults', async () => {
+  const main = await generatedMain('tools/apply-labels.mjs', {
+    priorityLevels: 'urgent,normal,low',
+    defaultPriority: 'normal',
+    impactLevels: 'customer,internal',
+    defaultImpact: 'customer',
+  });
+
+  const calls = [];
+  const gh = (args) => {
+    calls.push(args);
+    return okResult('');
+  };
+
+  assert.equal(main({ argv: [], gh, out: capture(), err: capture() }), 0);
+
+  const creates = calls.filter((args) => args[0] === 'label' && args[1] === 'create');
+  const names = creates.map((args) => args[2]);
+  assert.deepEqual(
+    names.filter((name) => name.startsWith('priority:')),
+    ['priority:urgent', 'priority:normal', 'priority:low'],
+    'one label per configured priority level, in the order they rank',
+  );
+  assert.deepEqual(
+    names.filter((name) => name.startsWith('impact:')),
+    ['impact:customer', 'impact:internal'],
+    'one label per configured impact level',
+  );
+  for (const args of creates) {
+    assert.equal(args.length, 8, `${args[2]} keeps its colour, description and force flag`);
+    assert.match(args[4], /^[0-9a-f]{6}$/, `${args[2]} has a hex colour`);
+  }
+  assert.ok(
+    creates.some((args) => args[6].includes('default for a new issue') && args[2] === 'priority:normal'),
+    'the configured default says so on its own label',
+  );
+
+  const deletes = calls.filter((args) => args[0] === 'label' && args[1] === 'delete');
+  assert.deepEqual(deletes.map((args) => args[2]), GITHUB_DEFAULTS, 'every built-in label is deleted, so one vocabulary remains');
+  for (const args of deletes) {
+    assert.ok(args.includes('--yes'), `${args[2]} is deleted without prompting, so the command can run unattended`);
+  }
+});
+
+test('apply-labels treats a default label that is already gone as success', async () => {
+  const main = await generatedMain('tools/apply-labels.mjs');
+  const out = capture();
+  const err = capture();
+  const gh = (args) => {
+    if (args[0] === 'label' && args[1] === 'delete' && args[2] === 'bug') {
+      return { ok: false, code: 1, stdout: '', stderr: 'HTTP 404: Not Found (https://api.github.com/repos/o/r/labels/bug)' };
+    }
+    return okResult('');
+  };
+
+  assert.equal(main({ argv: [], gh, out, err }), 0, 'deleting what is not there changes nothing, so it is not a failure');
+  assert.equal(err.text(), '');
+});
+
+test('apply-labels fails when a built-in label cannot be deleted', async () => {
+  const main = await generatedMain('tools/apply-labels.mjs');
+  const err = capture();
+  const gh = (args) =>
+    args[0] === 'label' && args[1] === 'delete' && args[2] === 'wontfix'
+      ? { ok: false, code: 1, stdout: '', stderr: 'HTTP 403: Resource not accessible by integration' }
+      : okResult('');
+
+  assert.equal(main({ argv: [], gh, out: capture(), err }), 1, 'a default label that could not be removed is a failure');
+  assert.match(err.text(), /failed: wontfix — HTTP 403/, 'a default label that could not be removed is reported');
+});
+
+test('setup-project offers the configured levels as field options', async () => {
+  const main = await generatedMain('tools/setup-project.mjs', {
+    priorityLevels: 'urgent,normal,low',
+    defaultPriority: 'normal',
+    impactLevels: 'customer,internal',
+    defaultImpact: 'customer',
+  });
+
+  const calls = [];
+  const gh = (args) => {
+    calls.push(args);
+    if (args[0] === 'repo') return okResult({ owner: { login: 'rubensedev', type: 'User' }, name: 'demo' });
+    if (args[0] === 'project' && args[1] === 'list') return okResult({ projects: [] });
+    if (args[0] === 'project' && args[1] === 'create') return okResult({ number: 1 });
+    if (args[0] === 'project' && args[1] === 'field-list') return okResult({ fields: [] });
+    return okResult('');
+  };
+
+  assert.equal(main({ argv: ['--owner', 'rubensedev'], gh, out: capture(), err: capture() }), 0);
+
+  const created = calls.filter((args) => args[0] === 'project' && args[1] === 'field-create');
+  const optionsOf = (name) => {
+    const call = created.find((args) => args[args.indexOf('--name') + 1] === name);
+    assert.ok(call, `the ${name} field is created`);
+    return call[call.indexOf('--single-select-options') + 1];
+  };
+  assert.equal(optionsOf('Priority'), 'urgent,normal,low', 'the Priority options are the configured priority levels');
+  assert.equal(optionsOf('Impact'), 'customer,internal', 'the Impact options are the configured impact levels');
+});
+
+test('setup-project reports a field whose options drifted instead of rewriting it', async () => {
+  const main = await generatedMain('tools/setup-project.mjs', { priorityLevels: 'urgent,normal,low', defaultPriority: 'normal' });
+  const out = capture();
+  const calls = [];
+  const gh = (args) => {
+    calls.push(args);
+    if (args[0] === 'repo') return okResult({ owner: { login: 'rubensedev', type: 'User' }, name: 'demo' });
+    if (args[0] === 'project' && args[1] === 'list') return okResult({ projects: [{ title: 'demo-project triage', number: 4 }] });
+    if (args[0] === 'project' && args[1] === 'field-list') {
+      return okResult({ fields: [{ name: 'Priority', options: [{ name: 'urgent' }, { name: 'normal' }] }] });
+    }
+    return okResult('');
+  };
+
+  assert.equal(main({ argv: ['--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+  assert.match(out.text(), /field: "Priority" exists, missing option\(s\) low — add them in the Project settings/);
+  assert.equal(
+    calls.some((args) => args[1] === 'field-create' && args[args.indexOf('--name') + 1] === 'Priority'),
+    false,
+    'rewriting a single-select field drops the values already chosen, so the drift is reported, never repaired',
+  );
+});
+
+test('intake uses the configured default ranking, and never approves the issue it opens', () => {
+  const generated = plan({ defaultPriority: 'P1', defaultImpact: 'user-facing' });
+  const workflow = generated.files.get('.github/workflows/triage.yml');
+
+  // A shell command may wrap with a trailing backslash: join it before reading.
+  const edits = workflow.replace(/\\\r?\n\s*/g, ' ').split('\n').filter((line) => /gh issue edit/.test(line));
+  assert.equal(edits.length, 1, 'exactly one step edits the new issue');
+  for (const label of ['status:needs-triage', 'priority:P1', 'impact:user-facing']) {
+    assert.ok(edits[0].includes(`--add-label "${label}"`), `an issue opened without a form receives ${label}`);
+  }
+  assert.equal(edits[0].includes('status:approved'), false, 'intake never approves the issue it opens');
+});
+
+test('the issue forms arrive with the configured default ranking', () => {
+  const generated = plan({ defaultPriority: 'P1', defaultImpact: 'user-facing' });
+
+  for (const form of ['bug_report', 'feature_request']) {
+    const text = generated.files.get(`.github/ISSUE_TEMPLATE/${form}.yml`);
+    assert.ok(text, `the ${form} form ships with the repository layer`);
+    const declaration = text.split('\n').find((line) => line.startsWith('labels:'));
+    assert.ok(declaration, `the ${form} form declares the labels it applies`);
+    assert.ok(declaration.includes("'priority:P1'"), `an issue opened through ${form} arrives ranked with the configured default priority`);
+    assert.ok(declaration.includes("'impact:user-facing'"), `an issue opened through ${form} arrives with the configured default impact`);
+    assert.equal(declaration.includes('status:approved'), false, `the ${form} form never approves`);
+  }
+});
+
+test('the triage document renders its tables and its defaults from the configured levels', () => {
+  const doc = plan({
+    priorityLevels: 'urgent,normal,low',
+    defaultPriority: 'normal',
+    impactLevels: 'customer,internal',
+    defaultImpact: 'customer',
+  }).files.get('docs/knowledge/triage.md');
+
+  for (const level of ['urgent', 'normal', 'low']) {
+    assert.match(doc, new RegExp(`\\| \`priority:${level}\` \\|`), `the table documents priority:${level}`);
+  }
+  for (const level of ['customer', 'internal']) {
+    assert.match(doc, new RegExp(`\\| \`impact:${level}\` \\|`), `the table documents impact:${level}`);
+  }
+  assert.equal(doc.includes('priority:P0'), false, 'a level nobody configured is not documented');
+
+  assert.match(doc, /priority:urgent {2}> {2}priority:normal {2}> {2}priority:low/, 'the ranking follows the configured order');
+  assert.match(doc, /`impact:customer` before `impact:internal`/, 'the tie-break follows the configured order');
+
+  assert.match(doc, /## Defaults/, 'the default ranking is written down, not implied');
+  assert.match(doc, /`priority:normal`/, 'the default priority is named');
+  assert.match(doc, /`impact:customer`/, 'the default impact is named');
+  assert.match(doc, /still assigns the priority/i, 'the default is intake, not the triage decision');
+  assert.match(doc, /never authorises work|does not authorise work/i, 'the default is not an approval');
+});
+
+test('a board without the labels layer still ships a usable taxonomy, as it always did', () => {
+  const generated = plan({ layers: { labels: false } });
+  const script = generated.files.get('tools/setup-project.mjs');
+  assert.ok(script, 'the Project layer does not depend on the labels layer');
+
+  // The level questions belong to the labels layer, so they are not asked here.
+  // The board must still offer the levels this base shipped with, instead of an
+  // empty single-select it cannot create.
+  assert.match(script, /const FIELDS = \[\n  \{ name: 'Priority', options: \["P0","P1","P2","P3"\] \},\n  \{ name: 'Impact', options: \["user-facing","internal"\] \},\n\];/);
+});
+
+test('the Project document renders its field options from the configured levels', () => {
+  const doc = plan({
+    priorityLevels: 'urgent,normal',
+    defaultPriority: 'normal',
+    impactLevels: 'customer,internal',
+    defaultImpact: 'customer',
+  }).files.get('docs/knowledge/github-project.md');
+
+  assert.match(doc, /\| `Priority` \| urgent, normal \|/, 'the Priority options are the configured levels');
+  assert.match(doc, /\| `Impact` \| customer, internal \|/, 'the Impact options are the configured levels');
+  assert.equal(doc.includes('P0, P1, P2, P3'), false, 'a level nobody configured is not documented');
+  assert.match(doc, /`priority:urgent` and `priority:normal`/, 'the contradiction example names configured levels');
 });
