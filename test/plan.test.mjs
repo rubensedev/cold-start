@@ -163,6 +163,60 @@ test('the project layer ships a triage script that can check and sync without wr
   assert.match(script, /'demo triage'/, 'the board is named after the project');
 });
 
+test('the project layer ships the ordered setup checklist, including the steps no script can run', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const doc = generated.files.get('docs/knowledge/github-setup.md');
+  assert.ok(doc, 'the setup checklist is part of the layer');
+
+  // A step that runs before the thing it depends on is a step that fails, so the
+  // document is checked as an order, not as a bag of commands.
+  const scripts = ['tools/setup-hooks.mjs', 'tools/apply-labels.mjs', 'tools/setup-project.mjs --sync', 'tools/setup-branches.mjs'];
+  for (const script of scripts) {
+    assert.ok(doc.includes(script), `the checklist names \`${script}\``);
+  }
+  const positions = scripts.map((script) => doc.indexOf(script));
+  assert.deepEqual(positions, [...positions].sort((left, right) => left - right), 'the scripts appear in dependency order');
+
+  // The auto-add workflow is browser-only: the checklist has to say where, with
+  // which filter, and that it is the human who clicks.
+  assert.match(doc, /deleteProjectV2Workflow/, 'why no script can enable auto-add is stated');
+  assert.match(doc, /https:\/\/github\.com\/users\/<owner>\/projects\/<number>\/workflows/, 'the user-owned URL pattern is given');
+  assert.match(doc, /https:\/\/github\.com\/orgs\/<org>\/projects\/<number>\/workflows/, 'the organisation URL pattern is given');
+  assert.match(doc, /is:issue is:open/, 'the auto-add filter is spelled out');
+  assert.match(doc, /never silently skipped/i, 'the handoff rule is explicit');
+  assert.match(doc, /PROJECT_TOKEN/, 'the board step credential is named');
+  assert.match(doc, /skips itself/i, 'the document says what happens without the credential');
+  assert.match(doc, /temporary/i, '--sync is described as a catch-up, not a substitute');
+  assert.match(doc, /for every new issue/i, 'the checklist says how often --sync must run until auto-add is on');
+
+  const withoutProject = buildPlan(resolveDefaults({ name: 'demo', layers: { project: false } }), { baseVersion: '0.2.0' });
+  assert.equal(withoutProject.files.has('docs/knowledge/github-setup.md'), false, 'no project layer, no checklist');
+  assert.equal(
+    withoutProject.files.get('docs/index.md').includes('github-setup.md'),
+    false,
+    'the router does not link a document the project layer did not write',
+  );
+});
+
+test('the setup checklist is registered in the router and reachable from the agent entry document', () => {
+  const questions = {
+    en: 'How do I finish the GitHub setup by hand, in order?',
+    es: '¿Cómo termino a mano la configuración de GitHub, en orden?',
+  };
+
+  for (const language of ['en', 'es']) {
+    const generated = buildPlan(resolveDefaults({ name: 'demo', language }), { baseVersion: '0.2.0' });
+    const router = generated.files.get('docs/index.md');
+    assert.ok(
+      router.includes(`| ${questions[language]} | [github-setup.md](knowledge/github-setup.md) |`),
+      `the ${language} router asks and links ${questions[language]}`,
+    );
+
+    const agents = generated.files.get('AGENTS.md');
+    assert.match(agents, /\(docs\/knowledge\/github-setup\.md\)/, `the ${language} agent entry document links the checklist`);
+  }
+});
+
 test('the labels layer marks every new issue as awaiting triage, and never approves one', () => {
   const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
   const workflow = generated.files.get('.github/workflows/triage.yml');

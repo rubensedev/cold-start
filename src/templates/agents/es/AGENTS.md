@@ -6,6 +6,7 @@ Este archivo es el punto de entrada para cualquiera —persona o agente— que c
 
 1. [docs/index.md](docs/index.md) — el enrutador de conocimiento. Asigna cada pregunta al único documento que la posee.
 2. El documento de tarea del trabajo que vayas a hacer, si existe.
+3. [docs/knowledge/github-setup.md](docs/knowledge/github-setup.md) — la lista ordenada de la configuración de GitHub, incluido el paso de navegador que ningún script puede hacer. Si no puedes completar ese paso, entrégalo al humano explícitamente; nunca lo omitas en silencio.
 
 No explores el repositorio adivinando dónde vive una política. Si el enrutador no responde a tu pregunta, eso es un defecto del enrutador: añade la fila y el documento.
 

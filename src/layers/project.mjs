@@ -10,4 +10,5 @@ export function build({ answers, add }) {
     render(template('tools/setup-project.mjs'), answers, { file: 'tools/setup-project.mjs' }),
   );
   add('project', 'docs/knowledge/github-project.md', template('docs/knowledge/github-project.md'));
+  add('project', 'docs/knowledge/github-setup.md', template('docs/knowledge/github-setup.md'));
 }

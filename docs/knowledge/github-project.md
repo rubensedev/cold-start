@@ -35,14 +35,19 @@ gh project field-list <number> --owner <login>
 
 ## The whole triage setup, in order
 
+The order is owned by [github-setup.md](github-setup.md): that is the checklist
+to follow, including the two steps no script can run. In short, and in that
+order:
+
 ```bash
 gh auth refresh -s project                                  # once, if the token lacks project
+node tools/setup-hooks.mjs                                  # the git hooks
 node tools/apply-labels.mjs                                 # the taxonomy: type, status, priority, impact
 node tools/setup-project.mjs --sync                         # the Project, its two fields, and the open issues
 node tools/setup-branches.mjs                               # the integration branch and its protection
 ```
 
-Three scripts, each idempotent, each safe to re-run after editing its table. In
+Four scripts, each idempotent, each safe to re-run after editing its table. In
 that order, because the Project mirrors labels that have to exist first.
 
 ## Getting new issues onto the board
