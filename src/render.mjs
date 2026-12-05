@@ -1,5 +1,5 @@
-const TOKEN = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
-const LEFTOVER = /\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/;
+const TOKEN = /(?<!\$)\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+const LEFTOVER = /(?<!\$)\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/;
 
 export class RenderError extends Error {
   constructor(message) {
