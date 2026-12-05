@@ -260,6 +260,63 @@ test('without --init-git the next list never asks for a git older than 2.28', as
   });
 });
 
+test('the next list names setup-autolinks only when the project layer and both answers are set', async () => {
+  await withTempDir(async (dir) => {
+    const withBoth = recorder();
+    await runNew({
+      args: [join(dir, 'with-both')],
+      flags: {
+        yes: true,
+        name: 'demo-project',
+        'autolink-prefix': 'ENG-',
+        'autolink-url': 'https://tracker.example.com/browse/<num>',
+      },
+      baseVersion: VERSION,
+      out: withBoth,
+    });
+    const withSteps = nextSection(withBoth.lines);
+    assert.equal(
+      withSteps.includes('node tools/setup-autolinks.mjs'),
+      true,
+      `expected the autolink step: ${withSteps.join(' | ')}`,
+    );
+
+    const without = recorder();
+    await runNew({
+      args: [join(dir, 'without')],
+      flags: { yes: true, name: 'demo-project' },
+      baseVersion: VERSION,
+      out: without,
+    });
+    const withoutSteps = nextSection(without.lines);
+    assert.equal(
+      withoutSteps.includes('node tools/setup-autolinks.mjs'),
+      false,
+      `empty autolink answers must omit the step: ${withoutSteps.join(' | ')}`,
+    );
+
+    const noProject = recorder();
+    await runNew({
+      args: [join(dir, 'no-project')],
+      flags: {
+        yes: true,
+        name: 'demo-project',
+        'layer-project': false,
+        'autolink-prefix': 'ENG-',
+        'autolink-url': 'https://tracker.example.com/browse/<num>',
+      },
+      baseVersion: VERSION,
+      out: noProject,
+    });
+    const noProjectSteps = nextSection(noProject.lines);
+    assert.equal(
+      noProjectSteps.includes('node tools/setup-autolinks.mjs'),
+      false,
+      `project layer off must omit the step: ${noProjectSteps.join(' | ')}`,
+    );
+  });
+});
+
 test('an adopted project with a package.json may use its own scripts', async () => {
   await withTempDir(async (dir) => {
     const target = join(dir, 'app');

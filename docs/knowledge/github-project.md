@@ -50,6 +50,19 @@ node tools/setup-branches.mjs                               # the integration br
 Four scripts, each idempotent, each safe to re-run after editing its table. In
 that order, because the Project mirrors labels that have to exist first.
 
+## Autolink references
+
+An autolink reference turns a short key into a link, everywhere GitHub renders text: write the key in an issue, a commit message or a pull request and the tracker item it names is one click away. It is a pair — a key prefix and the URL template it expands to, where `<num>` stands for the number typed after the prefix. No autolink reference is configured, so `node tools/setup-autolinks.mjs` reports that and changes nothing.
+
+```bash
+node tools/setup-autolinks.mjs           # create the reference if it is missing
+node tools/setup-autolinks.mjs --check   # report only; exit 2 when the reference is missing
+```
+
+The script is idempotent: it lists the references the repository already has and only creates the one these answers name, matching it by key prefix. Running it a second time reports the reference and changes nothing. It needs admin on the repository, because an autolink reference is a repository setting and no pull request can carry one.
+
+With no pair configured the script says so and exits 0: nothing is missing when nothing was asked for.
+
 ## Getting new issues onto the board
 
 GitHub's own **Auto-add to project** is a project *workflow*, and the public API

@@ -14,6 +14,7 @@ function nextSteps(answers, dir, initGit) {
   if (answers.layers?.labels) steps.push('node tools/apply-labels.mjs');
   if (answers.layers?.project) steps.push('node tools/setup-project.mjs');
   if (answers.layers?.branches) steps.push('node tools/setup-branches.mjs');
+  if (answers.layers?.project && answers.autolinkPrefix && answers.autolinkUrl) steps.push('node tools/setup-autolinks.mjs');
   steps.push('git add -A && git commit -m "chore: initial commit"');
   return steps;
 }
